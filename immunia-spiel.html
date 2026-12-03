@@ -1,0 +1,968 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mission Immunia – Das Aufbauspiel zum Immunsystem</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#1f2a44;--muted:#5d6b82;--teal:#0f8b8d;--teal-d:#0a6466;--teal-l:#d9f1f0;--sun:#ffd166;--coral:#ff6b6b;--violet:#7b5ea7;--ok:#2bb673;--ok-l:#e3f7ec;--bad:#e5484d;--bad-l:#fdecec;--card:#fff;--shadow:0 8px 28px rgba(20,40,80,.16)}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Nunito",system-ui,sans-serif;color:var(--ink);background:linear-gradient(180deg,#bfe9ff 0%,#e6f7ff 40%,#d9f5e5 100%);min-height:100vh;font-size:16px;line-height:1.55}
+h1,h2,h3,.fred{font-family:"Fredoka","Nunito",sans-serif;font-weight:600;line-height:1.2}
+button{font-family:inherit}
+.hidden{display:none!important}
+.btn{font:inherit;font-weight:800;border:none;border-radius:14px;padding:11px 20px;cursor:pointer;background:var(--teal);color:#fff;box-shadow:0 4px 0 var(--teal-d);transition:transform .08s,box-shadow .08s;margin:4px 4px 4px 0}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--teal-d)}
+.btn.sun{background:var(--sun);color:#5a3d00;box-shadow:0 4px 0 #d9a300}
+.btn.coral{background:var(--coral);box-shadow:0 4px 0 #c24848}
+.btn.violet{background:var(--violet);box-shadow:0 4px 0 #573f7c}
+.btn.ghost{background:#fff;color:var(--teal-d);box-shadow:0 4px 0 #b9d6d6;border:2px solid var(--teal)}
+.btn.sm{padding:6px 12px;font-size:.88rem}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+
+/* ---------- Charaktererstellung ---------- */
+#create{max-width:1000px;margin:0 auto;padding:22px 14px 40px}
+.title-hero{text-align:center;margin-bottom:14px}
+.title-hero h1{font-size:2.6rem;margin:.1em 0;color:#0b4f6c;text-shadow:0 3px 0 #fff}
+.title-hero p{margin:0;color:var(--muted);font-weight:700}
+.create-grid{display:grid;grid-template-columns:320px 1fr;gap:20px}
+@media(max-width:780px){.create-grid{grid-template-columns:1fr}}
+.panel{background:var(--card);border-radius:22px;box-shadow:var(--shadow);padding:20px}
+.preview{text-align:center;position:sticky;top:12px;align-self:start}
+.preview .av-big{width:220px;height:250px;margin:0 auto;display:block}
+.preview .nm{font-family:Fredoka,Nunito,sans-serif;font-size:1.5rem;margin-top:6px}
+.preview .rl{color:var(--muted);font-weight:800}
+.opt-group{margin-bottom:16px}
+.opt-group>label{display:block;font-weight:900;margin-bottom:6px}
+.swatches{display:flex;flex-wrap:wrap;gap:8px}
+.sw{width:40px;height:40px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2px #cfd8e3;cursor:pointer}
+.sw.sel{box-shadow:0 0 0 3px var(--teal)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{font:inherit;font-weight:800;border:2px solid #cfd8e3;background:#fff;border-radius:999px;padding:7px 14px;cursor:pointer}
+.chip.sel{background:var(--teal);border-color:var(--teal);color:#fff}
+.roles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+.role{border:3px solid #e2e8f0;border-radius:16px;padding:10px 12px;cursor:pointer;background:#fff;text-align:left;font:inherit}
+.role .ri{font-size:1.8rem}
+.role b{display:block}
+.role small{color:var(--muted);font-weight:700}
+.role.sel{border-color:var(--teal);background:var(--teal-l)}
+input[type=text]{font:inherit;font-weight:700;padding:10px 14px;border-radius:12px;border:2px solid #cfd8e3;width:100%;max-width:340px}
+
+/* ---------- HUD ---------- */
+#game{max-width:1100px;margin:0 auto;padding:10px 10px 40px}
+.hud{display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:#fff;border-radius:20px;box-shadow:var(--shadow);padding:10px 14px}
+.hud .me{display:flex;align-items:center;gap:10px;flex:1 1 220px;min-width:200px}
+.hud .me svg{width:56px;height:64px;background:var(--teal-l);border-radius:14px}
+.hud .me .n{font-family:Fredoka,Nunito,sans-serif;font-size:1.15rem;line-height:1.1}
+.hud .me .r{font-size:.82rem;font-weight:800;color:var(--violet)}
+.bar{height:10px;background:#e8edf3;border-radius:999px;overflow:hidden;margin-top:4px}
+.bar>i{display:block;height:100%;border-radius:999px;transition:width .6s}
+.stat{background:#f4f7fb;border-radius:14px;padding:6px 12px;font-weight:900;min-width:110px}
+.stat small{display:block;font-size:.72rem;color:var(--muted);font-weight:800}
+.hud-btns{display:flex;gap:6px;flex-wrap:wrap}
+.next-banner{margin:10px 0;background:linear-gradient(90deg,#fff6d6,#fff);border:2px solid var(--sun);border-radius:16px;padding:10px 14px;font-weight:800;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.next-banner .ic{font-size:1.6rem}
+
+/* ---------- Karte ---------- */
+.map-wrap{position:relative;border-radius:24px;overflow:hidden;box-shadow:var(--shadow);background:linear-gradient(180deg,#8fd18a,#6fbf73)}
+.map{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;padding:12px;position:relative;z-index:1}
+.tile{aspect-ratio:1/1;border-radius:16px;background:rgba(255,255,255,.18);border:2px dashed rgba(255,255,255,.35);display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;position:relative;transition:transform .12s;padding:4px;text-align:center}
+.tile:hover{transform:translateY(-3px)}
+.tile .em{font-size:clamp(1.6rem,5vw,3rem);line-height:1;filter:drop-shadow(0 4px 2px rgba(0,0,0,.18))}
+.tile .lb{font-size:clamp(.55rem,1.6vw,.78rem);font-weight:900;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.5);margin-top:3px;line-height:1.1}
+.tile.bld{background:rgba(255,255,255,.72);border:2px solid #fff}
+.tile.bld .lb,.tile.plot .lb{color:#1f2a44;text-shadow:none}
+.tile.plot{background:repeating-linear-gradient(45deg,rgba(255,220,120,.5),rgba(255,220,120,.5) 8px,rgba(255,255,255,.35) 8px,rgba(255,255,255,.35) 16px);border:2px solid #ffd166}
+.tile.plot.locked{filter:grayscale(1);opacity:.55}
+.tile .badge{position:absolute;top:-6px;right:-6px;background:var(--coral);color:#fff;border-radius:999px;font-weight:900;font-size:.85rem;width:26px;height:26px;display:grid;place-items:center;animation:bob 1s infinite;box-shadow:0 2px 6px rgba(0,0,0,.25)}
+.tile .sick{position:absolute;top:2px;right:4px;font-size:clamp(.9rem,2.4vw,1.3rem)}
+.tile.placing{outline:3px solid var(--sun);animation:pulse 1s infinite}
+@keyframes bob{50%{transform:translateY(-4px)}}
+@keyframes pulse{50%{outline-color:#fff}}
+.fog{position:absolute;inset:0;background:radial-gradient(circle at 30% 30%,rgba(120,160,40,.55),rgba(90,120,30,.6));pointer-events:none;z-index:2;transition:opacity 1.2s}
+.fog span{position:absolute;font-size:1.6rem;animation:drift 9s linear infinite;opacity:.8}
+@keyframes drift{0%{transform:translate(0,0) rotate(0)}50%{transform:translate(30px,-20px) rotate(180deg)}100%{transform:translate(0,0) rotate(360deg)}}
+.building-anim{animation:build .9s}
+@keyframes build{0%{transform:scale(.2) rotate(-20deg)}70%{transform:scale(1.2)}100%{transform:scale(1)}}
+
+/* ---------- Modal ---------- */
+.overlay{position:fixed;inset:0;background:rgba(20,30,55,.55);display:flex;align-items:center;justify-content:center;z-index:50;padding:12px;backdrop-filter:blur(2px)}
+.modal{background:#fff;border-radius:24px;box-shadow:var(--shadow);width:100%;max-width:780px;max-height:92vh;overflow:auto;padding:22px;position:relative;animation:pop .25s}
+@keyframes pop{from{transform:scale(.92);opacity:0}to{transform:none;opacity:1}}
+.modal .close{position:absolute;top:10px;right:12px;border:none;background:#eef2f7;width:36px;height:36px;border-radius:50%;font-size:1.1rem;cursor:pointer;font-weight:900}
+.modal h2{margin:.1em 0 .4em;font-size:1.6rem}
+.q-head{display:flex;align-items:center;gap:10px;margin-bottom:8px;flex-wrap:wrap}
+.q-head .chap{font-size:.75rem;font-weight:900;background:#efe7fb;color:var(--violet);padding:3px 10px;border-radius:999px;text-transform:uppercase}
+.dots{display:flex;gap:5px;margin:4px 0 12px}
+.dots i{flex:1;height:7px;border-radius:999px;background:#e8edf3}
+.dots i.on{background:var(--teal)}
+.dots i.cur{background:var(--sun)}
+.info-box{background:#f3fbfa;border-radius:16px;padding:14px 16px;border-left:6px solid var(--teal)}
+.info-box h3{margin-top:0;color:var(--teal-d)}
+.kw{background:linear-gradient(transparent 55%,#ffe08a 55%);font-weight:800}
+.mini-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;margin:10px 0}
+.mini-grid div{background:#fff;border-radius:12px;padding:10px;border:2px solid #e3edf0;font-size:.92rem}
+.mini-grid .e{font-size:1.6rem;display:block}
+table.det{border-collapse:collapse;width:100%;font-size:.92rem;margin:8px 0}
+table.det th,table.det td{border:2px solid #e3e9f0;padding:6px;text-align:center}
+table.det th{background:#f4f7fb}
+table.det td.y{background:#e3f7ec;font-weight:900}
+table.det td.sick{color:var(--bad);font-weight:900}
+table.det td.ok{color:var(--ok);font-weight:900}
+
+/* ---------- Aufgaben ---------- */
+.task-title{font-weight:900;font-size:1.08rem;margin-bottom:4px}
+.task-q{margin:4px 0 12px}
+.opt{display:block;width:100%;text-align:left;font:inherit;background:#fff;border:2px solid #dfe7ee;border-radius:12px;padding:10px 14px;margin:7px 0;cursor:pointer}
+.opt:hover{border-color:var(--teal)}
+.opt.sel{border-color:var(--teal);background:var(--teal-l);font-weight:700}
+.opt.right{border-color:var(--ok);background:var(--ok-l)}
+.opt.wrong{border-color:var(--bad);background:var(--bad-l)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 12px;border-radius:12px;background:#fff;border:2px solid #e6ecf2;margin:7px 0;flex-wrap:wrap}
+.row.right{border-color:var(--ok);background:var(--ok-l)}
+.row.wrong{border-color:var(--bad);background:var(--bad-l)}
+.row .txt{flex:1 1 220px}
+.pills{display:flex;gap:6px;flex-wrap:wrap}
+.pill{font:inherit;font-weight:700;font-size:.86rem;border:2px solid #cfd8e3;background:#fff;border-radius:999px;padding:5px 11px;cursor:pointer}
+.pill.sel{background:var(--teal);color:#fff;border-color:var(--teal)}
+select{font:inherit;font-weight:700;border:2px solid #cfd8e3;border-radius:10px;padding:4px 8px;background:#fff;max-width:100%}
+select.right{border-color:var(--ok);background:var(--ok-l)}
+select.wrong{border-color:var(--bad);background:var(--bad-l)}
+.gap{line-height:2.4}
+.ord{display:flex;align-items:center;gap:10px;background:#fff;border:2px solid #e6ecf2;border-radius:12px;padding:8px 10px;margin:7px 0}
+.ord.right{border-color:var(--ok);background:var(--ok-l)}
+.ord.wrong{border-color:var(--bad);background:var(--bad-l)}
+.ord .p{font-weight:900;color:var(--teal);width:24px;text-align:center}
+.ord .t{flex:1}
+.ord .ar{display:flex;flex-direction:column;gap:3px}
+.ord .ar button{border:none;background:var(--teal-l);border-radius:7px;cursor:pointer;width:34px;height:24px;font-weight:900;color:var(--teal-d)}
+.fb{margin-top:10px;font-weight:700;border-radius:12px;padding:10px 14px;display:none}
+.fb.ok{display:block;background:var(--ok-l);color:#14724a}
+.fb.no{display:block;background:var(--bad-l);color:#a1262b}
+.hint{display:none;margin-top:8px;background:#fff8e1;border-radius:12px;padding:10px 14px;font-weight:700}
+.pair-cols{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.pair-item{border:3px solid #e3e9f0;border-radius:16px;padding:8px;margin:6px 0;cursor:pointer;background:#fff;display:flex;align-items:center;gap:8px;position:relative;min-height:70px}
+.pair-item.sel{border-color:var(--sun);background:#fffbea}
+.pair-item.right{border-color:var(--ok);background:var(--ok-l)}
+.pair-item.wrong{border-color:var(--bad);background:var(--bad-l)}
+.pair-item .tag{position:absolute;top:-8px;right:-8px;background:var(--violet);color:#fff;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-weight:900;font-size:.8rem}
+.pair-item svg{width:70px;height:60px;flex-shrink:0}
+
+/* Küche */
+.kitchen{position:relative;width:100%;aspect-ratio:16/10;border-radius:18px;overflow:hidden;background:linear-gradient(180deg,#fdf1dc 0 62%,#b07a4f 62% 66%,#d9a57a 66% 100%);border:3px solid #e5d3b8}
+.kitchen .tiles{position:absolute;left:0;right:0;top:0;height:62%;background-image:linear-gradient(90deg,rgba(0,0,0,.05) 1px,transparent 1px),linear-gradient(rgba(0,0,0,.05) 1px,transparent 1px);background-size:34px 34px}
+.kitchen .window{position:absolute;left:4%;top:7%;width:22%;height:30%;background:linear-gradient(135deg,#9fdcff,#e9f8ff);border:6px solid #fff;border-radius:6px;box-shadow:0 3px 0 #d9c7aa}
+.kitchen .sunny{position:absolute;left:6%;top:9%;font-size:1.6rem}
+.kitchen .fridge{position:absolute;right:3%;top:8%;width:17%;height:80%;background:#e9eef2;border:3px solid #b9c4cc;border-radius:10px}
+.kitchen .fridge::after{content:"";position:absolute;left:-60%;top:2%;width:55%;height:60%;background:#dfe6eb;border:3px solid #b9c4cc;border-radius:8px;transform:skewY(8deg)}
+.kitem{position:absolute;transform:translate(-50%,-50%);background:rgba(255,255,255,.75);border:2px solid transparent;border-radius:12px;padding:3px 6px;cursor:pointer;text-align:center;font:inherit;line-height:1.1;transition:transform .12s}
+.kitem:hover{transform:translate(-50%,-50%) scale(1.08);border-color:var(--sun)}
+.kitem .e{font-size:clamp(1.3rem,3.6vw,2.1rem);display:block}
+.kitem .c{font-size:clamp(.5rem,1.3vw,.7rem);font-weight:800;max-width:110px;display:block}
+.kitem.found{border-color:var(--bad);background:#fff;box-shadow:0 0 0 4px rgba(229,72,77,.35)}
+.kitem.found::after{content:"✖";position:absolute;top:-10px;right:-10px;background:var(--bad);color:#fff;width:22px;height:22px;border-radius:50%;font-size:.75rem;display:grid;place-items:center}
+.kitem.okay{border-color:var(--ok);background:#fff}
+.kfound{font-weight:900;margin:8px 0}
+
+/* Kampf */
+.battle{text-align:center}
+.battle-top{display:flex;justify-content:space-between;align-items:center;font-weight:900;flex-wrap:wrap;gap:8px}
+.hearts{font-size:1.4rem;letter-spacing:2px}
+.enemy{font-size:4.5rem;margin:6px 0;display:inline-block}
+.enemy.hit{animation:hit .5s}
+.enemy.shake{animation:shake .4s}
+@keyframes hit{0%{transform:scale(1)}40%{transform:scale(1.4) rotate(15deg);opacity:.6}100%{transform:scale(0);opacity:0}}
+@keyframes shake{25%{transform:translateX(-10px)}75%{transform:translateX(10px)}}
+.enemy-txt{font-weight:800;font-size:1.1rem;background:#fff3f3;border-radius:14px;padding:10px 14px;margin:6px auto 10px;max-width:560px}
+.timer{height:10px;background:#eee;border-radius:999px;overflow:hidden;margin:6px 0 12px}
+.timer i{display:block;height:100%;background:linear-gradient(90deg,var(--ok),var(--sun),var(--coral));width:100%}
+.def-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.def-btn{font:inherit;font-weight:800;border:3px solid #dfe7ee;background:#fff;border-radius:14px;padding:12px;cursor:pointer;font-size:.98rem}
+.def-btn:hover{border-color:var(--teal)}
+.def-btn.right{border-color:var(--ok);background:var(--ok-l)}
+.def-btn.wrong{border-color:var(--bad);background:var(--bad-l)}
+.bosshp{height:18px;background:#f1dede;border-radius:999px;overflow:hidden;margin:6px 0}
+.bosshp i{display:block;height:100%;background:linear-gradient(90deg,#e5484d,#ff8f6b);transition:width .4s}
+@media(max-width:560px){.def-grid{grid-template-columns:1fr}.pair-cols{gap:6px}.pair-item svg{width:50px;height:46px}}
+
+/* Dialog */
+.dlg-wrap{position:fixed;left:0;right:0;bottom:0;z-index:60;display:flex;justify-content:center;padding:12px;background:linear-gradient(transparent,rgba(20,30,55,.5));min-height:100vh;align-items:flex-end}
+.dlg{background:#fff;border-radius:22px;box-shadow:var(--shadow);max-width:760px;width:100%;display:flex;gap:14px;padding:16px;cursor:pointer;border:4px solid var(--teal);animation:pop .25s}
+.dlg .por{width:90px;height:100px;flex-shrink:0;border-radius:16px;background:var(--teal-l);display:grid;place-items:center;font-size:3.4rem;overflow:hidden}
+.dlg .por svg{width:86px;height:96px}
+.dlg .who{font-family:Fredoka,Nunito,sans-serif;font-size:1.1rem;color:var(--teal-d)}
+.dlg .txt{font-size:1.08rem;font-weight:600;min-height:3em}
+.dlg .more{text-align:right;font-size:.8rem;color:var(--muted);font-weight:800}
+.dlg.villain{border-color:var(--bad)}
+.dlg.villain .por{background:#fde3e3}
+.dlg.villain .who{color:var(--bad)}
+
+/* Karten */
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
+.gcard{border-radius:18px;padding:12px;background:linear-gradient(160deg,#fff,#eef8ff);border:3px solid #cfe3ef;text-align:center;font-size:.85rem;min-height:200px}
+.gcard .ce{font-size:2.6rem}
+.gcard b{display:block;font-family:Fredoka,Nunito,sans-serif;font-size:1.05rem;margin:2px 0 6px}
+.gcard ul{text-align:left;padding-left:16px;margin:0}
+.gcard.lock{background:#f1f3f6;border-style:dashed;color:#9aa5b5;display:grid;place-items:center;font-size:2.4rem}
+.gcard.new{animation:pop .5s;border-color:var(--sun);box-shadow:0 0 0 4px rgba(255,209,102,.5)}
+.shop{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.shop-item{border:2px solid #e3e9f0;border-radius:16px;padding:10px;text-align:center;background:#fff}
+.shop-item .e{font-size:2.2rem}
+.shop-item small{display:block;color:var(--muted);font-weight:700;min-height:2.6em}
+
+.toast{position:fixed;left:50%;top:16px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 20px;border-radius:14px;font-weight:800;z-index:90;box-shadow:var(--shadow);max-width:92vw;text-align:center;animation:pop .2s}
+.confetti{position:fixed;top:-40px;font-size:1.6rem;z-index:95;pointer-events:none;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+.reward-list{font-size:1.15rem;font-weight:900;line-height:2}
+.cert{border:8px double var(--teal);border-radius:22px;padding:24px;text-align:center;background:linear-gradient(135deg,#fffdf5,#effaf7)}
+.cert h2{font-size:2.2rem;color:var(--teal-d)}
+.cert .cn{font-family:Fredoka,Nunito,sans-serif;font-size:2rem;border-bottom:3px solid var(--sun);display:inline-block;padding:0 24px}
+@media print{body *{visibility:hidden}.cert,.cert *{visibility:visible}.cert{position:absolute;left:0;top:0;width:100%}}
+footer{text-align:center;color:var(--muted);font-size:.8rem;margin-top:16px}
+footer button{background:none;border:none;color:var(--muted);text-decoration:underline;cursor:pointer}
+</style>
+</head>
+<body>
+
+<!-- ================= CHARAKTER ================= -->
+<div id="create" class="hidden">
+  <div class="title-hero">
+    <h1>🦠 Mission Immunia 🛡️</h1>
+    <p>Das Aufbauspiel zum Immunsystem · Biologie Klasse 8</p>
+  </div>
+  <div class="create-grid">
+    <div class="panel preview">
+      <div id="avPreview"></div>
+      <div class="nm" id="pvName">Dein Name</div>
+      <div class="rl" id="pvRole"></div>
+      <button class="btn ghost sm" onclick="randomAvatar()">🎲 Zufällig</button>
+    </div>
+    <div class="panel">
+      <h2 style="margin-top:0">Erstelle deinen Charakter</h2>
+      <div class="opt-group"><label>Wie heißt du?</label><input type="text" id="inName" maxlength="20" placeholder="Name eingeben" oninput="P.name=this.value;drawPreview()"></div>
+      <div class="opt-group"><label>Wähle deine Rolle (mit Spezialfähigkeit)</label><div class="roles" id="optRole"></div></div>
+      <div class="opt-group"><label>Hautfarbe</label><div class="swatches" id="optSkin"></div></div>
+      <div class="opt-group"><label>Frisur</label><div class="chips" id="optHair"></div></div>
+      <div class="opt-group"><label>Haarfarbe</label><div class="swatches" id="optHairCol"></div></div>
+      <div class="opt-group"><label>Kleidung</label><div class="chips" id="optOutfit"></div></div>
+      <div class="opt-group"><label>Farbe der Kleidung</label><div class="swatches" id="optColor"></div></div>
+      <div class="opt-group"><label>Accessoire</label><div class="chips" id="optAcc"></div></div>
+      <button class="btn sun" style="font-size:1.15rem" onclick="startGame()">🚀 Abenteuer starten</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= SPIEL ================= -->
+<div id="game" class="hidden">
+  <div class="hud">
+    <div class="me"><div id="hudAv"></div><div style="flex:1"><div class="n" id="hudName"></div><div class="r" id="hudRank"></div><div class="bar"><i id="xpBar" style="background:var(--violet)"></i></div><small id="xpTxt" style="font-weight:800;color:var(--muted);font-size:.72rem"></small></div></div>
+    <div class="stat"><small>Taler</small>🪙 <span id="hudCoins">0</span></div>
+    <div class="stat" style="min-width:160px"><small>Gesundheit der Stadt</small>❤️ <span id="hudHealth">0</span> %<div class="bar"><i id="healthBar" style="background:linear-gradient(90deg,#e5484d,#ffd166,#2bb673)"></i></div></div>
+    <div class="hud-btns">
+      <button class="btn sm" onclick="openQuestLog()">📜 Quests</button>
+      <button class="btn sm violet" onclick="openAlbum()">📖 Wissensbuch</button>
+      <button class="btn sm sun" onclick="openShop()">🛒 Deko-Shop</button>
+    </div>
+  </div>
+  <div class="next-banner" id="nextBanner"></div>
+  <div class="map-wrap">
+    <div class="map" id="map"></div>
+    <div class="fog" id="fog"></div>
+  </div>
+  <footer>Tipp: Tippe auf Gebäude mit <b style="color:var(--coral)">!</b> – dort wartet ein Auftrag. Dein Spielstand wird automatisch auf diesem Gerät gespeichert.<br>
+    <button onclick="askReset()">Neues Spiel starten</button></footer>
+</div>
+
+<div id="overlay" class="overlay hidden"><div class="modal" id="modal"></div></div>
+<div id="dlgWrap" class="dlg-wrap hidden"><div class="dlg" id="dlg"><div class="por" id="dlgPor"></div><div style="flex:1"><div class="who" id="dlgWho"></div><div class="txt" id="dlgTxt"></div><div class="more">▶ Tippen zum Weiterlesen</div></div></div></div>
+
+<script>
+/* =====================================================
+   HILFSFUNKTIONEN
+===================================================== */
+const $=s=>document.querySelector(s);
+const el=(t,c,h)=>{const e=document.createElement(t);if(c)e.className=c;if(h!=null)e.innerHTML=h;return e;};
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+function toast(t,ms=2600){const d=el('div','toast',t);document.body.appendChild(d);setTimeout(()=>d.remove(),ms);}
+function confetti(){const em=['🎉','⭐','🪙','✨','💚','🛡️'];for(let i=0;i<40;i++){const s=el('span','confetti',pick(em));s.style.left=Math.random()*100+'vw';s.style.animationDuration=(1.8+Math.random()*1.8)+'s';s.style.animationDelay=Math.random()*.6+'s';document.body.appendChild(s);setTimeout(()=>s.remove(),4200);}}
+
+/* =====================================================
+   AVATAR
+===================================================== */
+const SKINS=['#fde0c5','#f1c27d','#d6a06b','#a86b3c','#6b4226'];
+const HAIRS={kurz:'Kurz',lang:'Lang',locken:'Locken',dutt:'Dutt',zopf:'Zopf',stachel:'Stachelig',glatze:'Ganz kurz'};
+const HAIRCOL=['#2b1d14','#6b3e1f','#d9a441','#c0392b','#1f6fd1','#8e44ad','#e7e7e7','#ff7eb6'];
+const OUTFITS={shirt:'T-Shirt',hoodie:'Hoodie',kittel:'Laborkittel'};
+const COLORS=['#0f8b8d','#e85d75','#f2a541','#5b5fc7','#2bb673','#333c4d'];
+const ACCS={keine:'Keins',brille:'Brille',cap:'Cap',kopfhoerer:'Kopfhörer',maske:'Mundschutz'};
+const ROLES={
+ forscher:{icon:'🔬',name:'Forscher*in',perk:'+20 % Erfahrungspunkte'},
+ arzt:{icon:'🩺',name:'Ärztin / Arzt',perk:'+1 Leben in jeder Abwehrschlacht'},
+ detektiv:{icon:'🔍',name:'Detektiv*in',perk:'Tipps sind kostenlos'},
+ hygiene:{icon:'🧼',name:'Hygiene-Profi',perk:'+15 % Taler bei Belohnungen'}
+};
+function avatarSVG(p){
+  const s=p.skin,h=p.hairCol,c=p.color;
+  const cap=`<path d="M33 58 C30 30 48 21 60 21 C74 21 90 30 87 58 C82 44 72 37 60 39 C48 37 38 44 33 58Z" fill="${h}"/>`;
+  let back='',front=cap;
+  if(p.hair==='lang')back=`<path d="M30 52 C28 24 92 24 90 52 L95 114 C80 122 40 122 25 114 Z" fill="${h}"/>`;
+  if(p.hair==='locken'){front='';for(let a=180;a<=360;a+=20){const r=a*Math.PI/180;front+=`<circle cx="${60+29*Math.cos(r)}" cy="${52+27*Math.sin(r)}" r="10" fill="${h}"/>`;}front+=`<circle cx="33" cy="64" r="8" fill="${h}"/><circle cx="87" cy="64" r="8" fill="${h}"/>`;}
+  if(p.hair==='dutt')front=`<circle cx="60" cy="18" r="13" fill="${h}"/>`+cap;
+  if(p.hair==='zopf')back=`<ellipse cx="94" cy="84" rx="9" ry="24" fill="${h}" transform="rotate(-12 94 84)"/>`;
+  if(p.hair==='stachel')front=`<polygon points="32,58 33,32 43,40 46,18 55,32 61,12 67,32 76,18 79,40 88,32 88,58 80,44 60,39 40,44" fill="${h}"/>`;
+  if(p.hair==='glatze')front=`<path d="M35 52 C36 30 84 30 85 52 C78 40 42 40 35 52Z" fill="${h}" opacity=".55"/>`;
+  let body=`<path d="M16 140 C16 108 36 97 60 97 C84 97 104 108 104 140Z" fill="${c}"/>`;
+  if(p.outfit==='shirt')body+=`<path d="M50 98 L60 109 L70 98" fill="none" stroke="rgba(0,0,0,.22)" stroke-width="3"/>`;
+  if(p.outfit==='hoodie')body+=`<path d="M34 104 C38 86 82 86 86 104 L77 108 C70 98 50 98 43 108Z" fill="rgba(0,0,0,.18)"/><line x1="54" y1="108" x2="53" y2="124" stroke="#fff" stroke-width="2.5"/><line x1="66" y1="108" x2="67" y2="124" stroke="#fff" stroke-width="2.5"/>`;
+  if(p.outfit==='kittel')body=`<path d="M16 140 C16 108 36 97 60 97 C84 97 104 108 104 140Z" fill="#f6f8fa" stroke="#cfd8e0" stroke-width="2"/><path d="M48 98 L60 126 L72 98Z" fill="${c}"/><path d="M48 98 L56 128 M72 98 L64 128" stroke="#cfd8e0" stroke-width="2"/><rect x="74" y="118" width="14" height="10" rx="2" fill="none" stroke="#cfd8e0" stroke-width="2"/><line x1="78" y1="112" x2="78" y2="122" stroke="#1f6fd1" stroke-width="3"/>`;
+  let acc='';
+  if(p.acc==='brille')acc=`<circle cx="50" cy="60" r="8.5" fill="rgba(255,255,255,.25)" stroke="#222" stroke-width="2.5"/><circle cx="70" cy="60" r="8.5" fill="rgba(255,255,255,.25)" stroke="#222" stroke-width="2.5"/><line x1="58.5" y1="60" x2="61.5" y2="60" stroke="#222" stroke-width="2.5"/>`;
+  if(p.acc==='cap')acc=`<path d="M31 50 C31 24 89 24 89 50 Z" fill="#ff6b35"/><path d="M58 47 L104 50 C102 57 70 57 58 54Z" fill="#e0541f"/><circle cx="60" cy="27" r="3" fill="#e0541f"/>`;
+  if(p.acc==='kopfhoerer')acc=`<path d="M29 60 C29 20 91 20 91 60" stroke="#333" stroke-width="5" fill="none"/><rect x="23" y="51" width="13" height="21" rx="5" fill="#333"/><rect x="84" y="51" width="13" height="21" rx="5" fill="#333"/>`;
+  if(p.acc==='maske')acc=`<path d="M40 66 C40 62 80 62 80 66 L78 80 C70 88 50 88 42 80Z" fill="#9ed8f0" stroke="#5aa9c9" stroke-width="1.5"/><path d="M40 68 L34 62 M80 68 L86 62" stroke="#5aa9c9" stroke-width="1.5"/><path d="M46 72 H74 M47 77 H73" stroke="#5aa9c9" stroke-width="1"/>`;
+  return `<svg viewBox="0 0 120 140" xmlns="http://www.w3.org/2000/svg">${back}<rect x="52" y="80" width="16" height="20" rx="6" fill="${s}"/>${body}<circle cx="34" cy="61" r="6" fill="${s}"/><circle cx="86" cy="61" r="6" fill="${s}"/><ellipse cx="60" cy="58" rx="26" ry="28" fill="${s}"/><ellipse cx="44" cy="70" rx="5" ry="3" fill="#ff7a7a" opacity=".35"/><ellipse cx="76" cy="70" rx="5" ry="3" fill="#ff7a7a" opacity=".35"/><circle cx="50" cy="60" r="3.4" fill="#222"/><circle cx="70" cy="60" r="3.4" fill="#222"/><circle cx="51" cy="59" r="1" fill="#fff"/><circle cx="71" cy="59" r="1" fill="#fff"/><path d="M45 52 L54 51 M66 51 L75 52" stroke="${h}" stroke-width="2.5" stroke-linecap="round"/><path d="M51 72 Q60 80 69 72" stroke="#7a3b2e" stroke-width="3" fill="none" stroke-linecap="round"/>${front}${acc}</svg>`;
+}
+const FRESSI=`<svg viewBox="0 0 60 60"><path d="M30 6 C44 3 57 16 54 30 C58 45 44 57 30 54 C15 58 3 45 6 30 C2 15 16 3 30 6Z" fill="#ffd166" stroke="#e0a800" stroke-width="2"/><circle cx="20" cy="40" r="3" fill="#f4b400" opacity=".7"/><circle cx="42" cy="18" r="2.5" fill="#f4b400" opacity=".7"/><circle cx="23" cy="26" r="4.5" fill="#fff"/><circle cx="37" cy="26" r="4.5" fill="#fff"/><circle cx="24" cy="27" r="2.5" fill="#222"/><circle cx="38" cy="27" r="2.5" fill="#222"/><path d="M21 37 Q30 45 39 37" stroke="#222" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg>`;
+const SALMO=`<svg viewBox="0 0 80 60"><g stroke="#b3202a" stroke-width="2" fill="none"><path d="M12 20 q-6 -6 -9 -14"/><path d="M10 40 q-6 6 -7 14"/><path d="M68 20 q6 -6 9 -14"/><path d="M70 40 q6 6 7 14"/></g><rect x="8" y="16" width="64" height="28" rx="14" fill="#ff6b6b" stroke="#b3202a" stroke-width="2"/><path d="M25 23 l9 5 M55 23 l-9 5" stroke="#222" stroke-width="2.5"/><circle cx="31" cy="31" r="3" fill="#222"/><circle cx="49" cy="31" r="3" fill="#222"/><path d="M33 39 q7 -5 14 0" stroke="#222" stroke-width="2.5" fill="none"/></svg>`;
+const GRIPPO=(()=>{let sp='';for(let a=0;a<360;a+=30){const r=a*Math.PI/180;sp+=`<line x1="${30+18*Math.cos(r)}" y1="${30+18*Math.sin(r)}" x2="${30+27*Math.cos(r)}" y2="${30+27*Math.sin(r)}" stroke="#5b3c88" stroke-width="2.5"/><circle cx="${30+27*Math.cos(r)}" cy="${30+27*Math.sin(r)}" r="3" fill="#ff9de2"/>`;}return `<svg viewBox="0 0 60 60">${sp}<circle cx="30" cy="30" r="19" fill="#9b6fd6" stroke="#5b3c88" stroke-width="2"/><path d="M21 24 l6 3 M39 24 l-6 3" stroke="#222" stroke-width="2"/><circle cx="25" cy="30" r="2.5" fill="#222"/><circle cx="35" cy="30" r="2.5" fill="#222"/><path d="M24 37 Q30 41 36 37" stroke="#222" stroke-width="2" fill="none"/></svg>`;})();
+const RESI=`<svg viewBox="0 0 70 70"><polygon points="20,14 26,4 35,12 44,4 50,14" fill="#ffd166" stroke="#c99a00" stroke-width="1.5"/><path d="M35 12 C56 10 66 26 62 40 C64 56 50 66 35 64 C18 66 6 54 8 40 C4 24 16 10 35 12Z" fill="#8b1e3f" stroke="#4a0f22" stroke-width="2.5"/><path d="M18 30 h34 M14 44 h42" stroke="#b8336a" stroke-width="3" opacity=".6"/><path d="M24 30 l8 4 M46 30 l-8 4" stroke="#fff" stroke-width="2.5"/><circle cx="29" cy="37" r="3" fill="#fff"/><circle cx="41" cy="37" r="3" fill="#fff"/><path d="M27 50 l4 -3 4 3 4 -3 4 3" stroke="#fff" stroke-width="2.5" fill="none"/><path d="M50 46 l10 0 0 8 c0 6 -5 9 -5 9 c0 0 -5 -3 -5 -9z" fill="#c0c7d1" stroke="#7b8594" stroke-width="1.5"/></svg>`;
+const NPC={
+ mayor:{name:'Bürgermeisterin Wacker',por:'👩‍💼'},
+ prof:{name:'Prof. Dr. Mikra',por:'👩‍🔬'},
+ fressi:{name:'Fressi, die Fresszelle',por:FRESSI},
+ apo:{name:'Apothekerin Pillwitz',por:'👩‍⚕️'},
+ salmo:{name:'Salmo Nella',por:SALMO,villain:true},
+ grippo:{name:'Grippo',por:GRIPPO,villain:true},
+ resi:{name:'Multi-Resi',por:RESI,villain:true},
+ me:{name:'',por:''}
+};
+
+/* =====================================================
+   SPIELSTAND
+===================================================== */
+let P={name:'',role:'forscher',skin:SKINS[1],hair:'kurz',hairCol:HAIRCOL[0],outfit:'hoodie',color:COLORS[0],acc:'keine'};
+let S=null;
+function newState(){return {player:null,coins:60,xp:0,health:20,built:{},decor:{},quests:{},cards:{},quizPlays:0,finished:false};}
+function save(){try{localStorage.setItem('immunia_v1',JSON.stringify(S));}catch(e){}}
+function load(){try{return JSON.parse(localStorage.getItem('immunia_v1')||'null');}catch(e){return null;}}
+
+/* =====================================================
+   GEBÄUDE, RÄNGE, DEKO
+===================================================== */
+const BUILD={
+ rathaus:{name:'Rathaus',icon:'🏛️',tile:8,pre:true,desc:'Hier arbeitet Bürgermeisterin Wacker. Sie gibt dir deine Aufträge.'},
+ markt:{name:'Marktplatz',icon:'🏪',tile:9,pre:true,desc:'Beim Marktplatz-Quiz wiederholst du dein Wissen und verdienst Taler. So oft du willst!'},
+ labor:{name:'Labor',icon:'🔬',tile:1,cost:150,health:8,unlock:'q1',desc:'Prof. Dr. Mikra untersucht hier Krankheitserreger unter dem Mikroskop.'},
+ amt:{name:'Gesundheitsamt',icon:'🏢',tile:3,cost:250,health:8,unlock:'q3',desc:'Das Gesundheitsamt verfolgt, wie sich Krankheiten in der Stadt ausbreiten.'},
+ lmk:{name:'Lebensmittelkontrolle',icon:'🍳',tile:11,cost:300,health:8,unlock:'q5',desc:'Die Kontrolleure prüfen Küchen, Restaurants und Imbissbuden auf Hygiene.'},
+ kh:{name:'Krankenhaus',icon:'🏥',tile:12,cost:400,health:10,unlock:'q6',desc:'Hier lernst du mit Fressi das Immunsystem kennen und trainierst die Abwehr.'},
+ impf:{name:'Impfzentrum',icon:'💉',tile:17,cost:450,health:10,unlock:'q9',desc:'Im Impfzentrum werden die Menschen vorbeugend geschützt.'},
+ apo:{name:'Apotheke',icon:'💊',tile:20,cost:400,health:8,unlock:'q10',desc:'Apothekerin Pillwitz berät zu Medikamenten wie Antibiotika.'},
+ forsch:{name:'Forschungszentrum',icon:'🧬',tile:26,cost:400,health:8,unlock:'q11',desc:'Hier wird gegen den gefährlichsten Gegner geforscht: resistente Bakterien.'}
+};
+const HOUSES=[{t:0,n:'Familie Yilmaz',th:30},{t:5,n:'Familie Becker',th:42},{t:7,n:'Familie Nowak',th:54},{t:10,n:'Familie Rossi',th:66},{t:18,n:'Familie Schmidt',th:78},{t:22,n:'Familie Okafor',th:92}];
+const RANKS=[[0,'Neuling'],[150,'Keim-Spürnase'],[350,'Labor-Ass'],[600,'Abwehr-Profi'],[900,'Immun-Expert*in'],[1250,'Legende von Immunia']];
+const DECOR={
+ baum:{e:'🌳',n:'Baum',c:30,h:1,m:'Bäume sorgen für frische Luft in Immunia.'},
+ blumen:{e:'🌷',n:'Blumenbeet',c:20,h:1,m:'Wie schön! Die Einwohner freuen sich.'},
+ hand:{e:'🚰',n:'Händewasch-Station',c:50,h:2,m:'Händewaschen ist der einfachste Schutz vor Schmierinfektionen!'},
+ brunnen:{e:'⛲',n:'Trinkbrunnen',c:80,h:2,m:'Sauberes Trinkwasser schützt vor vielen Krankheitserregern.'},
+ gemuese:{e:'🥦',n:'Gemüsestand',c:70,h:2,m:'Obst und Gemüse liefern Vitamine – gut für die Abwehr.'},
+ park:{e:'🏞️',n:'Park',c:90,h:2,m:'Erholung und wenig Stress helfen dem Immunsystem.'},
+ sport:{e:'⚽',n:'Sportplatz',c:100,h:3,m:'Regelmäßige Bewegung stärkt das Immunsystem!'},
+ haus:{e:'🏡',n:'Wohnhaus',c:60,h:1,m:'Neue Einwohner ziehen nach Immunia!'},
+ schule:{e:'🏫',n:'Schule',c:120,h:2,m:'In der Schule lernen alle, wie man sich vor Krankheiten schützt.'},
+ rad:{e:'🎡',n:'Riesenrad',c:150,h:1,m:'Juhu! Spaß muss auch sein.'}
+};
+
+/* =====================================================
+   WISSENSKARTEN
+===================================================== */
+const CARDS={
+ bakterium:{e:'🦠',n:'Bakterium',f:['Einzeller ohne Zellkern','ca. 0,001 mm groß','Zweiteilung alle ~20 Min.','meist nützlich, manche machen krank']},
+ virus:{e:'👾',n:'Virus',f:['keine Zelle, kein Stoffwechsel','ca. 100-mal kleiner als Bakterien','vermehrt sich nur in Wirtszellen','z. B. Grippe, Erkältung, Masern']},
+ uebertragung:{e:'🤧',n:'Übertragungswege',f:['Tröpfcheninfektion','Kontakt-/Schmierinfektion','Lebensmittel & Wasser','Tiere & Insekten']},
+ salmonelle:{e:'🥚',n:'Salmonelle',f:['Bakterium (Stäbchen mit Geißeln)','in rohen Eiern, Geflügel, Hackfleisch','Durchfall, Erbrechen, Fieber','durch Erhitzen auf 70 °C abgetötet']},
+ fresszelle:{e:'🟡',n:'Fresszelle',f:['weißes Blutkörperchen','umfließt und verdaut Erreger','Teil der unspezifischen Abwehr','präsentiert Antigene']},
+ helfer:{e:'📣',n:'T-Helferzelle',f:['„Kommandant“ der Abwehr','erkennt Antigene','aktiviert B-Zellen und Killerzellen']},
+ antikoerper:{e:'🔱',n:'Antikörper',f:['Y-förmige Eiweiße','von Plasmazellen gebildet','Schlüssel-Schloss-Prinzip','verklumpen Erreger']},
+ killer:{e:'⚔️',n:'Killerzelle',f:['T-Killerzelle','erkennt von Viren befallene Körperzellen','zerstört diese Zellen']},
+ gedaechtnis:{e:'🧠',n:'Gedächtniszelle',f:['bleibt nach einer Infektion jahrelang','erkennt den Erreger sofort wieder','Grundlage der Immunität']},
+ impfung:{e:'💉',n:'Impfung',f:['aktiv: abgeschwächte Erreger → eigener, langer Schutz','passiv: fertige Antikörper → sofort, aber kurz']},
+ antibiotikum:{e:'💊',n:'Antibiotikum',f:['Medikament gegen Bakterien','1928 von Fleming entdeckt (Penicillin)','wirkt NICHT gegen Viren']},
+ resistenz:{e:'🛡️',n:'Resistenz',f:['Bakterien überleben das Antibiotikum','Mutation + Selektion','Weitergabe über Plasmide','Antibiotika richtig einsetzen!']}
+};
+
+/* =====================================================
+   INFO-GRAFIKEN
+===================================================== */
+const SVG_BAKT=`<svg viewBox="0 0 520 210" width="100%"><path d="M440 105 C470 80 485 130 510 100" stroke="#7b5ea7" stroke-width="4" fill="none"/><rect x="110" y="55" width="330" height="100" rx="50" fill="#c9efe4" stroke="#0a6466" stroke-width="8"/><rect x="120" y="65" width="310" height="80" rx="40" fill="#eafbf5" stroke="#16a5a0" stroke-width="2" stroke-dasharray="5 4"/><path d="M180 105 C200 75 230 135 255 100 C275 75 300 140 320 105 C335 85 355 120 365 100" stroke="#e5484d" stroke-width="4" fill="none"/><circle cx="395" cy="125" r="11" fill="none" stroke="#ff9f1c" stroke-width="3.5"/><g fill="#4a5a59"><circle cx="150" cy="85" r="4"/><circle cx="165" cy="128" r="4"/><circle cx="215" cy="130" r="4"/><circle cx="290" cy="80" r="4"/><circle cx="345" cy="132" r="4"/><circle cx="400" cy="85" r="4"/></g><g font-family="Nunito" font-weight="800" font-size="14" fill="#1f2a44"><line x1="140" y1="60" x2="90" y2="25" stroke="#1f2a44"/><text x="20" y="22">Zellwand</text><line x1="122" y1="105" x2="40" y2="105" stroke="#1f2a44"/><text x="0" y="98">Zellmembran</text><line x1="255" y1="100" x2="250" y2="25" stroke="#1f2a44"/><text x="170" y="20">Erbinformation (Chromosom)</text><line x1="395" y1="136" x2="420" y2="190" stroke="#1f2a44"/><text x="395" y="205">Plasmid</text><line x1="215" y1="130" x2="200" y2="190" stroke="#1f2a44"/><text x="160" y="205">Ribosomen</text><line x1="300" y1="120" x2="300" y2="190" stroke="#1f2a44"/><text x="265" y="205">Zellplasma</text><line x1="490" y1="100" x2="480" y2="40" stroke="#1f2a44"/><text x="450" y="35">Geißel</text></g></svg>`;
+const SVG_VIRUS=`<svg viewBox="0 0 520 190" width="100%"><g transform="translate(110,95)">${(()=>{let s='';for(let a=0;a<360;a+=30){const r=a*Math.PI/180;s+=`<line x1="${55*Math.cos(r)}" y1="${55*Math.sin(r)}" x2="${75*Math.cos(r)}" y2="${75*Math.sin(r)}" stroke="#5b3c88" stroke-width="4"/><circle cx="${78*Math.cos(r)}" cy="${78*Math.sin(r)}" r="6" fill="#ff9de2"/>`;}return s;})()}<circle r="55" fill="#d8c6f2" stroke="#5b3c88" stroke-width="5"/><path d="M-30 -5 C-15 -30 0 20 15 -10 C25 -25 30 10 35 0" stroke="#e5484d" stroke-width="4" fill="none"/></g><g font-family="Nunito" font-weight="800" font-size="14" fill="#1f2a44"><line x1="140" y1="95" x2="260" y2="60" stroke="#1f2a44"/><text x="265" y="64">Erbinformation</text><line x1="160" y1="125" x2="260" y2="110" stroke="#1f2a44"/><text x="265" y="114">Eiweißhülle</text><line x1="185" y1="140" x2="260" y2="158" stroke="#1f2a44"/><text x="265" y="162">Andock-Stellen (Antigene)</text></g></svg>`;
+const SVG_AB=`<svg viewBox="0 0 120 120" width="110"><path d="M60 115 V65 M60 65 L28 25 M60 65 L92 25" stroke="#2f6db5" stroke-width="12" stroke-linecap="round" fill="none"/><path d="M60 115 V65 M60 65 L28 25 M60 65 L92 25" stroke="#7fb3f0" stroke-width="5" stroke-linecap="round" fill="none"/><circle cx="25" cy="20" r="8" fill="none" stroke="#e5484d" stroke-width="3"/><circle cx="95" cy="20" r="8" fill="none" stroke="#e5484d" stroke-width="3"/></svg>`;
+const SVG_CURVE=`<svg viewBox="0 0 520 230" width="100%"><line x1="50" y1="190" x2="505" y2="190" stroke="#1f2a44" stroke-width="2"/><line x1="50" y1="190" x2="50" y2="15" stroke="#1f2a44" stroke-width="2"/><text x="270" y="222" font-family="Nunito" font-weight="800" font-size="13" text-anchor="middle">Zeit</text><text x="18" y="110" font-family="Nunito" font-weight="800" font-size="13" transform="rotate(-90 18 110)" text-anchor="middle">Menge an Antikörpern</text><path d="M60 188 C110 186 120 140 140 135 C160 132 175 175 230 185" stroke="#f2a541" stroke-width="4" fill="none"/><path d="M290 188 C305 186 312 40 330 35 C350 32 370 90 480 140" stroke="#2bb673" stroke-width="4" fill="none"/><line x1="60" y1="120" x2="500" y2="120" stroke="#e5484d" stroke-dasharray="6 5" stroke-width="2"/><text x="420" y="113" font-family="Nunito" font-weight="800" font-size="11" fill="#e5484d">ausreichender Schutz</text><text x="65" y="205" font-family="Nunito" font-weight="800" font-size="12" fill="#c77d00">1. Kontakt (Erstinfektion)</text><text x="290" y="205" font-family="Nunito" font-weight="800" font-size="12" fill="#1b8a55">2. Kontakt mit demselben Erreger</text><text x="70" y="60" font-family="Nunito" font-size="12" font-weight="700" fill="#5d6b82">langsam, wenig → man wird krank</text><text x="340" y="30" font-family="Nunito" font-size="12" font-weight="700" fill="#5d6b82">schnell, viel → man bleibt gesund</text></svg>`;
+function shapeSVG(shape,mode){ // mode: 'ag' = Antigen (gefüllt, am Erreger) / 'ab' = Antikörper (Hohlform)
+  const sh={dreieck:'M0 -9 L9 7 L-9 7Z',quadrat:'M-8 -8 H8 V8 H-8Z',kreis:'M0 -9 A9 9 0 1 1 -0.01 -9Z',stern:'M0 -10 L3 -3 L10 -3 L4 2 L6 10 L0 5 L-6 10 L-4 2 L-10 -3 L-3 -3Z',raute:'M0 -10 L9 0 L0 10 L-9 0Z'}[shape];
+  if(mode==='ag')return `<svg viewBox="0 0 80 70"><circle cx="34" cy="38" r="24" fill="#ffb3b3" stroke="#c24848" stroke-width="2"/><circle cx="28" cy="34" r="2.5" fill="#222"/><circle cx="40" cy="34" r="2.5" fill="#222"/><line x1="56" y1="30" x2="62" y2="24" stroke="#c24848" stroke-width="3"/><g transform="translate(64,18) scale(1.35)"><path d="${sh}" fill="#c24848"/></g></svg>`;
+  return `<svg viewBox="0 0 80 70"><path d="M40 66 V40 M40 40 L22 18 M40 40 L58 18" stroke="#2f6db5" stroke-width="7" stroke-linecap="round" fill="none"/><g transform="translate(18,12) scale(1.2)"><path d="${sh}" fill="#fff" stroke="#2f6db5" stroke-width="2.5"/></g><g transform="translate(62,12) scale(1.2)"><path d="${sh}" fill="#fff" stroke="#2f6db5" stroke-width="2.5"/></g></svg>`;
+}
+
+/* =====================================================
+   QUESTS
+===================================================== */
+const QUESTS=[
+/* ---------- KAPITEL 1 ---------- */
+{id:'q1',chap:'Kapitel 1 · Ankunft',title:'Willkommen in Immunia',loc:'rathaus',
+ intro:[['mayor','Bevor du loslegst, möchte ich sehen, ob du die richtige Person für den Job bist. Ein kleiner Test!']],
+ steps:[
+  {type:'info',html:`<h3>Was sind Krankheitserreger?</h3><p><span class="kw">Krankheitserreger</span> sind winzige Lebewesen oder Teilchen, die uns krank machen können. Die wichtigsten sind:</p><div class="mini-grid"><div><span class="e">🦠</span><b>Bakterien</b><br>z. B. Scharlach, Salmonellose</div><div><span class="e">👾</span><b>Viren</b><br>z. B. Grippe, Erkältung, Masern</div><div><span class="e">🍄</span><b>Pilze</b><br>z. B. Fußpilz, Nagelpilz</div><div><span class="e">🪱</span><b>Parasiten</b><br>z. B. Bandwürmer, Malaria-Erreger</div></div><p>Dringen Erreger in den Körper ein und vermehren sich dort, nennt man das eine <span class="kw">Infektion</span>. Krankheiten, die so entstehen, heißen <b>Infektionskrankheiten</b>. Viele davon sind ansteckend.</p>`},
+  {type:'mc',title:'Fachbegriff gesucht',q:'Wie nennt man das Eindringen und Vermehren von Krankheitserregern im Körper?',options:['Infektion','Impfung','Allergie','Immunität'],correct:0,hint:'Das Wort steckt in „Infektionskrankheit“.'},
+  {type:'cat',title:'Wer steckt dahinter?',q:'Ordne die Krankheiten der richtigen Erregergruppe zu.',cats:['🦠 Bakterien','👾 Viren','🍄 Pilze'],items:[['Fußpilz',2],['Grippe',1],['Salmonellose',0],['Masern',1],['Scharlach',0],['Nagelpilz',2],['Windpocken',1]],hint:'Grippe, Masern und Windpocken sind typische Viruserkrankungen.'},
+  {type:'tf',title:'Richtig oder falsch?',q:'Entscheide bei jeder Aussage.',items:[['Alle Bakterien machen krank.',false],['Viren sind kleiner als Bakterien.',true],['Krankheitserreger kann man mit bloßem Auge sehen.',false],['Krankheiten, die durch Erreger entstehen, heißen Infektionskrankheiten.',true]]}
+ ],
+ outro:[['mayor','Ausgezeichnet, {name}! Du bist eingestellt. 🎉'],['mayor','Bau dir als Erstes ein Labor. Prof. Dr. Mikra wartet schon darauf, die Proben der Kranken zu untersuchen. Klicke dafür auf den Bauplatz oben links!']],
+ reward:{coins:150,xp:60,health:2}},
+
+{id:'q2',chap:'Kapitel 1 · Ankunft',title:'Blick ins Mikroskop',loc:'labor',
+ intro:[['prof','Ah, {name}! Willkommen in meinem Labor. 🔬'],['prof','Ich habe Proben von den Kranken unter das Mikroskop gelegt. In vielen wimmelt es von stäbchenförmigen Winzlingen. Weißt du, was das ist?']],
+ steps:[
+  {type:'info',html:`<h3>Bakterien – winzige Einzeller</h3><p>Bakterien bestehen aus <b>nur einer Zelle</b> und sind etwa <b>0,001 mm</b> groß. Sie haben <span class="kw">keinen Zellkern</span> – ihre Erbinformation liegt frei im Zellplasma.</p>${SVG_BAKT}<p>Bakterien gibt es als Kugeln (Kokken), Stäbchen oder Schrauben. Sie vermehren sich durch <span class="kw">Zweiteilung</span> – bei Wärme und Nahrung etwa <b>alle 20 Minuten</b>!</p><p>Die meisten Bakterien sind <b>nützlich</b>: Darmbakterien helfen bei der Verdauung, Milchsäurebakterien machen aus Milch Joghurt. Nur einige sind Krankheitserreger.</p>`},
+  {type:'match',title:'Bau eines Bakteriums',q:'Ordne jedem Bestandteil seine Aufgabe zu.',pairs:[['Zellwand','gibt Form und Schutz'],['Ribosomen','stellen Eiweiße her'],['Bakterienchromosom','enthält den Bauplan (Erbinformation)'],['Geißel','dient zur Fortbewegung'],['Plasmid','kleiner Ring mit zusätzlichen Genen']],hint:'Ribosomen sind die „Eiweiß-Fabriken“ der Zelle.'},
+  {type:'mc',title:'Rechenaufgabe',q:'Im warmen Kartoffelsalat befinden sich 100 Bakterien. Sie teilen sich alle 20 Minuten. Wie viele sind es nach <b>1 Stunde</b>?',options:['800','300','600','1000'],correct:0,hint:'1 Stunde = 3 Teilungen. Bei jeder Teilung verdoppelt sich die Zahl: 100 → 200 → …'},
+  {type:'cat',title:'Freund oder Feind?',q:'Sind diese Bakterien nützlich oder schädlich?',cats:['😊 nützlich','😈 schädlich'],items:[['Darmbakterien helfen bei der Verdauung',0],['Milchsäurebakterien im Joghurt',0],['Salmonellen in rohen Eiern',1],['Streptokokken lösen Scharlach aus',1],['Bodenbakterien zersetzen Laub zu Erde',0],['Borrelien aus dem Zeckenstich',1]]}
+ ],
+ outro:[['prof','Hervorragend! Du hast ein gutes Auge. 👀'],['prof','Aber merkwürdig … in einigen Proben finde ich keine Bakterien – obwohl die Leute krank sind. Da muss etwas noch Kleineres sein!']],
+ reward:{coins:150,xp:70,health:2,cards:['bakterium']}},
+
+{id:'q3',chap:'Kapitel 1 · Ankunft',title:'Der unsichtbare Feind',loc:'labor',
+ intro:[['prof','Ich habe das Elektronenmikroskop angeworfen. Es vergrößert 100 000-fach! Schau mal …']],
+ steps:[
+  {type:'info',html:`<h3>Viren – Winzlinge ohne eigene Zelle</h3>${SVG_VIRUS}<p>Viren sind etwa <b>100-mal kleiner</b> als Bakterien. Sie sind <span class="kw">keine Zellen</span>: Sie bestehen nur aus <b>Erbinformation</b> und einer <b>Eiweißhülle</b>. Sie haben keinen eigenen Stoffwechsel und können sich nicht selbst vermehren.</p><p>Deshalb dringen Viren in fremde Zellen ein, die <span class="kw">Wirtszellen</span>, und „programmieren“ sie um: Die Zelle stellt dann nach dem Bauplan des Virus neue Viren her – bis sie platzt.</p><p>Viren lösen z. B. <b>Erkältung, Grippe, Corona, Masern</b> und <b>Windpocken</b> aus.</p>`},
+  {type:'order',title:'Wie vermehren sich Viren?',q:'Bringe die Schritte in die richtige Reihenfolge.',items:['Das Virus dockt an eine Wirtszelle an.','Es schleust seine Erbinformation in die Zelle.','Die Zelle stellt nach dem Bauplan des Virus neue Viren her.','Die neuen Viren werden freigesetzt, die Zelle stirbt oft dabei.','Die neuen Viren befallen weitere Zellen.']},
+  {type:'cat',title:'Bakterium oder Virus?',q:'Auf wen trifft die Eigenschaft zu?',cats:['🦠 Bakterium','👾 Virus','beide'],items:[['hat eine Zellwand',0],['vermehrt sich durch Zweiteilung',0],['braucht eine Wirtszelle zur Vermehrung',1],['enthält Erbinformation',2],['hat eigene Ribosomen',0],['kann Krankheiten auslösen',2],['hat keinen eigenen Stoffwechsel',1]],hint:'Viren haben weder Zellwand noch Ribosomen. Erbinformation haben aber beide.'}
+ ],
+ outro:[['grippo','Hihihi! Ihr habt mich also entdeckt! Ich bin GRIPPO, das Grippevirus! 👾'],['grippo','Die Keimbande hat diese Stadt fest im Griff. Ihr werdet uns nie los!'],['prof','Eine ganze Bande von Erregern?! {name}, wir müssen herausfinden, wie sie sich ausbreiten. Dafür brauchst du ein Gesundheitsamt!']],
+ reward:{coins:150,xp:70,health:2,cards:['virus']}},
+
+/* ---------- KAPITEL 2 ---------- */
+{id:'q4',chap:'Kapitel 2 · Die Spur der Keime',title:'Wie kommt der Keim zum Menschen?',loc:'amt',
+ intro:[['mayor','Das neue Gesundheitsamt ist toll! Jetzt können wir verfolgen, wie sich die Krankheiten verbreiten.'],['mayor','Hier sind die Meldungen der Ärzte. Kannst du die Übertragungswege herausfinden?']],
+ steps:[
+  {type:'info',html:`<h3>Übertragungswege</h3><div class="mini-grid"><div><span class="e">🤧</span><b>Tröpfcheninfektion</b><br>beim Husten, Niesen, Sprechen (Grippe, Erkältung, Masern)</div><div><span class="e">🤝</span><b>Kontakt-/Schmierinfektion</b><br>über Hände, Türklinken, Handys (Noroviren, Salmonellen)</div><div><span class="e">🍗</span><b>Lebensmittel &amp; Wasser</b><br>z. B. rohe Eier, Geflügel, verschmutztes Wasser</div><div><span class="e">🦟</span><b>Tiere &amp; Insekten</b><br>Zecken (Borreliose), Mücken (Malaria)</div></div><h3>Verlauf einer Infektionskrankheit</h3><p><b>1. Ansteckung (Infektion)</b> → <b>2. Inkubationszeit:</b> Die Erreger vermehren sich, man merkt noch nichts → <b>3. Ausbruch:</b> Symptome wie Fieber, Husten, Durchfall → <b>4. Genesung:</b> Die Abwehr hat gesiegt.</p><p>Die <span class="kw">Inkubationszeit</span> ist also die Zeit zwischen Ansteckung und ersten Krankheitszeichen. Sie kann Stunden (Salmonellen) bis Wochen dauern.</p>`},
+  {type:'cat',title:'Übertragungswege zuordnen',q:'Wie wurden diese Personen angesteckt?',cats:['🤧 Tröpfchen','🤝 Kontakt','🍗 Lebensmittel','🦟 Tiere'],items:[['Jemand niest im Bus neben dir',0],['Türklinke nach dem Toilettengang – ohne Händewaschen',1],['Tiramisu aus rohen Eiern',2],['Zeckenstich beim Waldspaziergang',3],['Husten im Klassenzimmer',0],['Mückenstich im Urlaub in den Tropen',3],['Verschmutztes Trinkwasser',2],['Händeschütteln mit einem erkälteten Freund',1]]},
+  {type:'order',title:'Krankheitsverlauf',q:'Bringe den Verlauf in die richtige Reihenfolge.',items:['Ansteckung: Erreger dringen in den Körper ein','Inkubationszeit: Erreger vermehren sich unbemerkt','Ausbruch der Krankheit mit Symptomen','Genesung: Das Immunsystem hat gesiegt']},
+  {type:'gap',title:'Schutzregeln',q:'Wähle die passenden Wörter.',text:'Niese und huste in die {{Armbeuge|Hand|Luft}}. Wasche deine Hände mindestens {{20 Sekunden|2 Sekunden|5 Minuten}} mit {{Seife|kaltem Wasser|Parfüm}}. Halte {{Abstand|Händchen|Kontakt}} zu Kranken und {{lüfte|heize|verdunkle}} Räume regelmäßig.'}
+ ],
+ outro:[['mayor','Toll! Jetzt wissen wir, wie die Keime wandern. Aber eine Sache ist seltsam …'],['mayor','Sehr viele Kranke haben Durchfall und Bauchweh – und alle waren auf dem Stadtfest. Das ist ein Fall für dich!']],
+ reward:{coins:150,xp:70,health:2,cards:['uebertragung']}},
+
+{id:'q5',chap:'Kapitel 2 · Die Spur der Keime',title:'Der Fall Stadtfest 🔍',loc:'amt',
+ intro:[['mayor','Ich habe die Gäste befragt, was sie auf dem Stadtfest gegessen haben. Am nächsten Tag hatten einige Durchfall, Bauchschmerzen, Erbrechen und Fieber.'],['mayor','Finde heraus, welches Essen schuld war!']],
+ steps:[
+  {type:'info',html:`<h3>🔍 Ermittlungsakte: Stadtfest</h3><p>✔ = hat davon gegessen</p><table class="det"><tr><th>Gast</th><th>🌭 Bratwurst</th><th>🍟 Pommes</th><th>🥗 Salat</th><th>🍰 Tiramisu</th><th>Zustand</th></tr><tr><td>Ali</td><td class="y">✔</td><td class="y">✔</td><td></td><td class="y">✔</td><td class="sick">🤒 krank</td></tr><tr><td>Ben</td><td></td><td class="y">✔</td><td class="y">✔</td><td></td><td class="ok">😊 gesund</td></tr><tr><td>Clara</td><td></td><td></td><td class="y">✔</td><td class="y">✔</td><td class="sick">🤒 krank</td></tr><tr><td>Dana</td><td class="y">✔</td><td class="y">✔</td><td></td><td></td><td class="ok">😊 gesund</td></tr><tr><td>Emil</td><td class="y">✔</td><td></td><td></td><td class="y">✔</td><td class="sick">🤒 krank</td></tr><tr><td>Finn</td><td class="y">✔</td><td class="y">✔</td><td class="y">✔</td><td></td><td class="ok">😊 gesund</td></tr></table><p><b>Tipp für Detektive:</b> Suche das Essen, das <u>alle Kranken</u> gegessen haben – aber <u>kein Gesunder</u>.</p>`},
+  {type:'mc',title:'Wer ist der Übeltäter?',q:'Welches Essen hat die Krankheit ausgelöst? (Schau dir die Tabelle im vorherigen Schritt genau an – du kannst zurückblättern.)',options:['Tiramisu','Bratwurst','Pommes','Salat'],correct:0,hint:'Ali, Clara und Emil sind krank. Was haben alle drei gegessen?',back:true},
+  {type:'mc',title:'Warum erst am nächsten Tag?',q:'Die Gäste aßen am Samstag, krank wurden sie erst am Sonntag. Warum?',options:['Wegen der Inkubationszeit: Die Erreger mussten sich erst vermehren.','Weil das Tiramisu erst am Sonntag schlecht wurde.','Weil man sonntags häufiger krank wird.','Weil die Erreger erst im Bett aktiv werden.'],correct:0},
+  {type:'dialog',lines:[['salmo','Grrr! Ihr habt mich erwischt! Ich bin SALMO NELLA – die Königin des Durchfalls! 🦠'],['salmo','Ich liebe rohe Eier und warmes Wetter. Im Tiramisu habe ich mich in der Sonne prächtig vermehrt! Hahaha!']]},
+  {type:'info',html:`<h3>Steckbrief: Salmonellen 🥚</h3><div class="mini-grid"><div><span class="e">🦠</span><b>Was?</b><br>Stäbchenförmige Bakterien mit Geißeln</div><div><span class="e">🍗</span><b>Wo?</b><br>Rohe Eier, Geflügel, rohes Hackfleisch – auch in Speisen daraus (Tiramisu, Mayonnaise)</div><div><span class="e">🌡️</span><b>Gefährlich bei Wärme</b><br>Sie vermehren sich schnell bei Zimmertemperatur. Kälte bremst sie, Einfrieren tötet sie aber <u>nicht</u>.</div><div><span class="e">🔥</span><b>Abtöten</b><br>Erhitzen auf mindestens <b>70 °C</b> im Inneren (mind. 2 Minuten)</div><div><span class="e">🤢</span><b>Krankheit: Salmonellose</b><br>Nach 6–72 Stunden: Durchfall, Bauchschmerzen, Erbrechen, Fieber</div><div><span class="e">💧</span><b>Wichtig</b><br>Viel trinken! Für Babys und alte Menschen besonders gefährlich.</div></div><p>Salmonellen <b>riecht und schmeckt man nicht</b> – das Essen sieht ganz normal aus!</p>`},
+  {type:'tf',title:'Salmonellen-Check',q:'Richtig oder falsch?',items:[['Durch Einfrieren sterben Salmonellen ab.',false],['Salmonellen vermehren sich bei Wärme besonders schnell.',true],['Gründliches Erhitzen auf mindestens 70 °C tötet Salmonellen ab.',true],['Verdorbenes Essen mit Salmonellen erkennt man am Geruch.',false],['Für Babys und ältere Menschen ist eine Salmonellose besonders gefährlich.',true]]}
+ ],
+ outro:[['mayor','Fall gelöst, Detektiv*in {name}! 🕵️'],['mayor','Wir müssen alle Küchen der Stadt überprüfen, damit Salmo Nella keine Chance mehr hat. Bau eine Lebensmittelkontrolle!']],
+ reward:{coins:200,xp:90,health:3,cards:['salmonelle']}},
+
+{id:'q6',chap:'Kapitel 2 · Die Spur der Keime',title:'Küchen-Inspektion',loc:'lmk',
+ intro:[['mayor','Die Lebensmittelkontrolle steht! Dein erster Einsatz: die Küche vom Imbiss „Zum goldenen Löffel“.'],['mayor','Finde alle Hygienefehler! Aber Vorsicht: Klickst du auf etwas, das in Ordnung ist, gibt es einen Fehlerpunkt.']],
+ steps:[
+  {type:'hotspot',title:'Finde die 7 Hygienefehler!',q:'Tippe auf alles, was in dieser Küche falsch läuft.',items:[
+    {e:'🍗',c:'Hähnchen taut auf',x:14,y:30,bad:true,m:'Hähnchen in der Sonne auftauen? Salmonellen lieben Wärme! Geflügel im Kühlschrank auftauen und das Auftauwasser wegschütten.'},
+    {e:'🧑‍🍳',c:'„Hände waschen? Später!“',x:36,y:26,bad:true,m:'Nach dem Anfassen von rohem Fleisch und Eiern immer gründlich Hände waschen!'},
+    {e:'🥚🥗',c:'Rohe Eier auf dem Salat',x:30,y:70,bad:true,m:'Keime von der Eierschale gelangen auf den Salat, der nicht mehr erhitzt wird.'},
+    {e:'🔪🥩🥕',c:'Ein Brett für alles',x:47,y:72,bad:true,m:'Für rohes Fleisch und Gemüse immer verschiedene Bretter benutzen!'},
+    {e:'🍰',c:'Tiramisu, seit 5 Std. warm',x:60,y:52,bad:true,m:'Speisen mit rohen Eiern sofort kühlen und schnell essen – nicht stundenlang warm stehen lassen.'},
+    {e:'🐈',c:'Katze auf der Arbeitsfläche',x:72,y:66,bad:true,m:'Haustiere haben in der Küche auf der Arbeitsfläche nichts zu suchen – sie können Erreger übertragen.'},
+    {e:'🌡️',c:'Kühlschrank: 15 °C',x:88,y:28,bad:true,m:'Viel zu warm! Der Kühlschrank sollte höchstens 7 °C haben, am besten etwa 4 °C.'},
+    {e:'🧼',c:'Seife am Waschbecken',x:8,y:66,bad:false,m:'Seife ist super – das ist in Ordnung!'},
+    {e:'🗑️',c:'Mülleimer mit Deckel',x:8,y:88,bad:false,m:'Ein geschlossener Mülleimer ist hygienisch – alles gut!'},
+    {e:'🌡️🍖',c:'Fleisch-Thermometer',x:50,y:40,bad:false,m:'Mit dem Fleisch-Thermometer prüft man, ob das Fleisch innen heiß genug ist. Sehr gut!'},
+    {e:'🍎',c:'gewaschenes Obst',x:40,y:90,bad:false,m:'Gewaschenes Obst – völlig in Ordnung!'}
+  ]},
+  {type:'gap',title:'Die Küchenregeln gegen Salmonellen',q:'Vervollständige die Regeln für den Imbiss.',text:'Hähnchen immer {{durchgaren|nur kurz anbraten|roh servieren}} – im Inneren mindestens {{70 °C|40 °C|20 °C}}. Der Kühlschrank hat höchstens {{7 °C|15 °C|25 °C}}. Nach dem Anfassen von rohem Fleisch {{Hände waschen|weiterkochen|Hände abtrocknen}}. Für Fleisch und Gemüse {{verschiedene Bretter|dasselbe Brett|ein Holzbrett}} benutzen. Auftauwasser von Geflügel {{wegschütten|zum Kochen verwenden|trinken}}.'},
+  {type:'mc',title:'Erste Hilfe bei Durchfall',q:'Was ist bei einer Salmonellose mit starkem Durchfall am wichtigsten?',options:['Viel trinken, damit der Körper nicht austrocknet','Viel Sport machen','Nichts trinken, damit der Durchfall aufhört','Sofort Antibiotika aus dem Schrank nehmen'],correct:0}
+ ],
+ outro:[['salmo','NEEEIN! Saubere Küchen, heißes Essen, kalte Kühlschränke … hier kann ich nicht leben! Ich bin raus! 💨'],['mayor','Die Durchfall-Welle ist vorbei! 🎉 Aber viele Menschen haben noch Husten und Fieber. Wir brauchen ein Krankenhaus!']],
+ reward:{coins:250,xp:90,health:6}},
+
+/* ---------- KAPITEL 3 ---------- */
+{id:'q7',chap:'Kapitel 3 · Die Abwehr des Körpers',title:'Die Festungsmauer',loc:'kh',
+ intro:[['fressi','Hallo {name}! Ich bin Fressi – eine Fresszelle aus deinem Blut! 🟡'],['fressi','Dein Körper ist wie eine Burg, und wir Abwehrzellen verteidigen sie. Das ganze System heißt Immunsystem. Ich zeige dir die erste Verteidigungslinie!']],
+ steps:[
+  {type:'info',html:`<h3>Das Immunsystem – zwei Abwehrteams</h3><div class="mini-grid"><div><span class="e">🧱</span><b>Unspezifische Abwehr</b><br>angeboren · wirkt sofort · gegen <u>alle</u> Erreger gleich</div><div><span class="e">🎯</span><b>Spezifische Abwehr</b><br>erworben · braucht einige Tage · gezielt gegen <u>einen</u> Erreger</div></div><h3>Die erste Verteidigungslinie (unspezifisch)</h3><div class="mini-grid"><div><span class="e">🧱</span><b>Haut</b><br>Hornschicht und Säureschutzmantel bilden eine Mauer</div><div><span class="e">🌊</span><b>Schleimhäute</b><br>Schleim fängt Keime, Flimmerhärchen in den Atemwegen befördern sie hinaus</div><div><span class="e">😢</span><b>Tränen &amp; Speichel</b><br>enthalten ein Enzym, das Bakterien zerstört</div><div><span class="e">🧪</span><b>Magensäure</b><br>Salzsäure tötet viele Keime in der Nahrung</div><div><span class="e">🟡</span><b>Fresszellen</b><br>weiße Blutkörperchen, die Erreger umfließen und verdauen</div><div><span class="e">🌡️</span><b>Fieber &amp; Entzündung</b><br>Wärme bremst Erreger und macht die Abwehr schneller</div></div><p>Eine <span class="kw">Entzündung</span> erkennt man an <b>Rötung, Schwellung, Wärme und Schmerz</b>. Die Stelle wird stärker durchblutet, damit viele Fresszellen hinkommen.</p>`},
+  {type:'match',title:'Barrieren und ihre Wirkung',q:'Ordne zu.',pairs:[['Haut','Hornschicht und Säureschutzmantel bilden eine Barriere'],['Schleimhaut der Atemwege','Schleim und Flimmerhärchen befördern Keime hinaus'],['Magensäure','tötet viele Keime in der Nahrung ab'],['Tränen und Speichel','enthalten ein Enzym, das Bakterien zerstört'],['Fresszellen','umfließen Erreger und verdauen sie'],['Fieber','bremst Erreger und beschleunigt die Abwehr']]},
+  {type:'order',title:'Autsch, ein Splitter!',q:'Was passiert nach der Verletzung? Bringe die Schritte in die richtige Reihenfolge.',items:['Ein Holzsplitter reißt die Haut auf.','Bakterien dringen durch die Wunde ein.','Die Stelle wird rot, warm und schwillt an (Entzündung).','Fresszellen wandern ein und fressen die Bakterien.','Die Wunde heilt ab.']},
+  {type:'tf',title:'Richtig oder falsch?',q:'Entscheide.',items:[['Fieber ist immer schädlich und hat keinen Nutzen.',false],['Die unspezifische Abwehr wirkt gegen alle Erreger gleich.',true],['Fresszellen gehören zu den weißen Blutkörperchen.',true],['Die Haut gehört zur Abwehr des Körpers.',true],['Die spezifische Abwehr ist sofort nach der Ansteckung voll einsatzbereit.',false]]}
+ ],
+ outro:[['fressi','Super! Jetzt kennst du meine Kollegen von der ersten Linie. Aber manchmal sind es einfach zu viele Erreger …'],['fressi','Dann rufe ich die Spezialeinheit! Komm, ich stelle sie dir vor.']],
+ reward:{coins:200,xp:90,health:2,cards:['fresszelle']}},
+
+{id:'q8',chap:'Kapitel 3 · Die Abwehr des Körpers',title:'Die Spezialeinheit',loc:'kh',
+ intro:[['fressi','Darf ich vorstellen: die spezifische Abwehr! Sie arbeitet wie ein Team aus Spezialisten. 🎯']],
+ steps:[
+  {type:'info',html:`<h3>Das Team der spezifischen Abwehr</h3><div class="mini-grid"><div><span class="e">🟡</span><b>Fresszelle</b><br>frisst Erreger und zeigt deren Merkmale (<span class="kw">Antigene</span>) vor</div><div><span class="e">📣</span><b>T-Helferzelle</b><br>erkennt das Antigen und schlägt Alarm – der „Kommandant“</div><div><span class="e">🏭</span><b>B-Zelle → Plasmazelle</b><br>wird zur Antikörper-Fabrik</div><div><span class="e">🔱</span><b>Antikörper</b><br>Y-förmige Eiweiße, die genau an ein Antigen passen und Erreger verklumpen</div><div><span class="e">⚔️</span><b>T-Killerzelle</b><br>zerstört Körperzellen, die von Viren befallen sind</div><div><span class="e">🧠</span><b>Gedächtniszelle</b><br>merkt sich den Erreger für viele Jahre</div></div><div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">${SVG_AB}<p style="flex:1;min-width:200px">Jeder Antikörper passt nur zu <b>einem bestimmten Antigen</b> – so wie ein Schlüssel nur in ein bestimmtes Schloss passt. Das nennt man <span class="kw">Schlüssel-Schloss-Prinzip</span>. Die verklumpten Erreger werden dann von Fresszellen beseitigt.</p></div>`},
+  {type:'pair',title:'Antikörper-Puzzle 🧩',q:'Welcher Antikörper passt zu welchem Erreger? Tippe zuerst auf einen Erreger, dann auf den passenden Antikörper.',shapes:['dreieck','quadrat','kreis','stern','raute'],hint:'Achte auf die Form: Der Antikörper muss eine passende Hohlform für das Antigen haben – wie ein Schloss für einen Schlüssel.'},
+  {type:'order',title:'Ablauf der Immunreaktion',q:'Bringe den Ablauf in die richtige Reihenfolge.',items:['Eine Fresszelle frisst einen Erreger und präsentiert seine Antigene.','Eine T-Helferzelle erkennt das Antigen und schlägt Alarm.','B-Zellen werden aktiviert und werden zu Plasmazellen.','Plasmazellen bilden passende Antikörper.','Die Antikörper verklumpen die Erreger.','Fresszellen beseitigen die verklumpten Erreger.','Gedächtniszellen bleiben zurück.'],hint:'Es beginnt mit der Fresszelle und endet mit den Zellen, die sich alles merken.'},
+  {type:'match',title:'Wer macht was?',q:'Ordne jeder Zelle ihre Aufgabe zu.',pairs:[['T-Helferzelle','erkennt Antigene und schlägt Alarm'],['Plasmazelle','bildet Antikörper'],['T-Killerzelle','zerstört befallene Körperzellen'],['Gedächtniszelle','merkt sich den Erreger'],['Antikörper','verklumpen Erreger nach dem Schlüssel-Schloss-Prinzip']]}
+ ],
+ outro:[['fressi','Perfekt! Du bist bereit für den Ernstfall. Und der kommt schneller als gedacht …'],['grippo','Hahaha! Da bin ich wieder! Und diesmal habe ich meine ganze Armee mitgebracht! 👾👾👾']],
+ reward:{coins:200,xp:100,health:2,cards:['helfer','antikoerper','killer']}},
+
+{id:'q9',chap:'Kapitel 3 · Die Abwehr des Körpers',title:'Großangriff auf den Körper!',loc:'kh',
+ intro:[['fressi','Alarm! Grippos Armee greift an! Du bist jetzt die Kommandantin oder der Kommandant der Abwehr.'],['fressi','Schick zu jedem Angriff die richtige Abwehr. Aber beeil dich – die Zeit läuft!']],
+ steps:[{type:'battle',title:'Abwehrschlacht'}],
+ outro:[['grippo','Arrgh! Besiegt … für dieses Jahr! Aber ich verändere mich ständig ein bisschen. Nächstes Jahr erkennt ihr mich nicht wieder! 👾'],['fressi','Hmm, damit hat er leider recht. Aber es gibt einen Trick, wie man den Körper vorher trainieren kann: die Impfung! Bau ein Impfzentrum.']],
+ reward:{coins:220,xp:110,health:4}},
+
+/* ---------- KAPITEL 4 ---------- */
+{id:'q10',chap:'Kapitel 4 · Vorbeugen ist besser',title:'Der Trick mit dem Gedächtnis',loc:'impf',
+ intro:[['prof','Willkommen im Impfzentrum, {name}! Hier nutzen wir einen genialen Trick des Immunsystems: die Gedächtniszellen.']],
+ steps:[
+  {type:'info',html:`<h3>Immun – was heißt das?</h3><p>Nach einer überstandenen Krankheit bleiben <span class="kw">Gedächtniszellen</span> im Körper. Kommt derselbe Erreger wieder, erkennen sie ihn sofort. Die Abwehr bildet dann <b>viel schneller viel mehr Antikörper</b> – man wird meist gar nicht erst krank. Man ist <span class="kw">immun</span>.</p>${SVG_CURVE}<h3>Impfungen</h3><div class="mini-grid"><div><span class="e">🛡️</span><b>Aktive Impfung (Schutzimpfung)</b><br>Abgeschwächte oder abgetötete Erreger bzw. Teile davon werden gespritzt. Der Körper bildet <u>selbst</u> Antikörper und Gedächtniszellen. Schutz beginnt erst nach einiger Zeit, hält aber oft <b>viele Jahre</b>.</div><div><span class="e">🚑</span><b>Passive Impfung (Heilimpfung)</b><br><u>Fertige</u> Antikörper werden gespritzt. Schutz wirkt <b>sofort</b>, hält aber nur <b>wenige Wochen bis Monate</b>. Es entstehen keine Gedächtniszellen.</div></div><p>💡 <b>Geschichte:</b> 1796 machte der englische Arzt <b>Edward Jenner</b> die erste Impfung gegen die gefährlichen Pocken. Er nutzte die harmlosen Kuhpocken – daher kommt das Wort „Vakzine“ (lat. <i>vacca</i> = Kuh).</p>`},
+  {type:'mc',title:'Die Kurve verstehen',q:'Warum wird man beim zweiten Kontakt mit demselben Erreger meist nicht krank?',options:['Gedächtniszellen erkennen ihn sofort, und die Abwehr bildet schnell viele Antikörper.','Der Erreger ist beim zweiten Mal schwächer.','Die Haut ist dicker geworden.','Fresszellen haben sich den Erreger gemerkt und warten im Magen.'],correct:0},
+  {type:'cat',title:'Aktiv oder passiv?',q:'Ordne die Merkmale der richtigen Impfung zu.',cats:['🛡️ aktive Impfung','🚑 passive Impfung'],items:[['Abgeschwächte Erreger werden gespritzt',0],['Fertige Antikörper werden gespritzt',1],['Schutz hält oft viele Jahre',0],['Schutz wirkt sofort',1],['Der Körper bildet selbst Gedächtniszellen',0],['Schutz hält nur Wochen bis Monate',1],['Typische Impfung im Kindesalter zur Vorbeugung',0]],hint:'„Aktiv“ heißt: Der Körper arbeitet selbst. „Passiv“: Er bekommt die Antikörper fertig geliefert.'},
+  {type:'tf',title:'Impf-Fakten',q:'Richtig oder falsch?',items:[['Eine Impfung ist wie eine Generalprobe für das Immunsystem.',true],['Gegen Grippe impft man jedes Jahr neu, weil sich das Virus ständig verändert.',true],['Wenn viele Menschen geimpft sind, sind auch Ungeimpfte besser geschützt.',true],['Eine Impfung schützt gegen alle Krankheiten gleichzeitig.',false],['Bei einer passiven Impfung entstehen Gedächtniszellen.',false]]}
+ ],
+ outro:[['prof','Wunderbar! Mit dem Impfzentrum ist Immunia für die nächste Grippe-Saison gewappnet. 💉'],['prof','Jetzt brauchen wir noch eine Apotheke – für die bakteriellen Infektionen, die trotzdem auftreten.']],
+ reward:{coins:250,xp:110,health:3,cards:['gedaechtnis','impfung']}},
+
+/* ---------- KAPITEL 5 ---------- */
+{id:'q11',chap:'Kapitel 5 · Der Endgegner',title:'Wunderwaffe Antibiotika',loc:'apo',
+ intro:[['apo','Hallo {name}! Ich bin Apothekerin Pillwitz. 💊 Weißt du, wie Antibiotika wirken? Viele Leute verstehen das falsch …']],
+ steps:[
+  {type:'info',html:`<h3>Antibiotika – Medikamente gegen Bakterien</h3><p>1928 entdeckte <b>Alexander Fleming</b> zufällig, dass ein Schimmelpilz Bakterien abtötet. Daraus entstand das erste <span class="kw">Antibiotikum</span>: <b>Penicillin</b>.</p><div class="mini-grid"><div><span class="e">🧱💥</span><b>Zellwand</b><br>Penicillin stört ihren Aufbau – das Bakterium platzt.</div><div><span class="e">🏭⛔</span><b>Ribosomen</b><br>werden blockiert – keine Eiweiße, kein Wachstum.</div><div><span class="e">🧬✂️</span><b>Erbinformation</b><br>kann nicht verdoppelt werden – keine Teilung.</div></div><p>Unsere Zellen haben <b>keine Zellwand</b> und <b>andere Ribosomen</b> – deshalb schaden Antibiotika ihnen kaum.</p><p>❗ <b>Gegen Viren wirken Antibiotika nicht</b>, denn Viren haben weder Zellwand noch Ribosomen.</p><p><b>Nebenwirkungen:</b> Auch nützliche Darmbakterien sterben → Durchfall. Außerdem möglich: Allergien, Pilzinfektionen.</p>`},
+  {type:'mc',title:'Kundin an der Theke',q:'Frau Huber sagt: „Ich habe eine Erkältung. Geben Sie mir bitte ein Antibiotikum!“ Was antwortest du?',options:['Eine Erkältung wird von Viren ausgelöst – dagegen helfen Antibiotika nicht.','Gerne, Antibiotika helfen gegen alles.','Nehmen Sie einfach die Reste von Ihrem Mann.','Nehmen Sie die doppelte Menge, dann wirkt es schneller.'],correct:0},
+  {type:'cat',title:'Richtig einnehmen',q:'Richtig oder falsch verhalten?',cats:['👍 richtig','👎 falsch'],items:[['Das Antibiotikum regelmäßig zur gleichen Uhrzeit nehmen',0],['Nach 2 Tagen aufhören, weil es einem besser geht',1],['Übrige Tabletten an Freunde weitergeben',1],['Den Beipackzettel lesen',0],['Reste in die Toilette spülen',1],['So lange einnehmen, wie die Ärztin es verordnet hat',0]]},
+  {type:'match',title:'Angriffspunkte',q:'Ordne zu.',pairs:[['Penicillin','stört den Aufbau der Zellwand'],['Ribosomen-Hemmer','verhindern die Herstellung von Eiweißen'],['Antibiotika und Viren','keine Wirkung'],['Antibiotika und Darmbakterien','auch nützliche Bakterien sterben']]}
+ ],
+ outro:[['resi','Antibiotika? HAHAHA! Die kitzeln mich nur! 😈'],['resi','Ich bin MULTI-RESI, der Boss der Keimbande. Kein Antibiotikum kann mir etwas anhaben! Diese Stadt gehört bald mir!'],['apo','Oh nein … ein multiresistentes Bakterium! {name}, das ist der gefährlichste Gegner von allen. Bau das Forschungszentrum – schnell!']],
+ reward:{coins:250,xp:110,health:2,cards:['antibiotikum']}},
+
+{id:'q12',chap:'Kapitel 5 · Der Endgegner',title:'Showdown mit Multi-Resi',loc:'forsch',
+ intro:[['prof','Das Forschungszentrum ist bereit! Um Multi-Resi zu besiegen, müssen wir zuerst verstehen, wie er so stark werden konnte.']],
+ steps:[
+  {type:'info',html:`<h3>Wie entstehen resistente Bakterien?</h3><p><b>Resistent</b> heißt: Ein Antibiotikum wirkt nicht mehr gegen dieses Bakterium. <span class="kw">Nicht der Mensch wird resistent, sondern die Bakterien!</span></p><div class="mini-grid"><div><span class="e">🎲</span><b>1. Mutation</b><br>Bei der Zweiteilung entsteht zufällig ein Fehler in der Erbinformation. Ein Bakterium wird resistent.</div><div><span class="e">💊</span><b>2. Antibiotikum</b><br>Die empfindlichen Bakterien sterben.</div><div><span class="e">🏆</span><b>3. Selektion</b><br>Nur das resistente überlebt – und hat keine Konkurrenz mehr.</div><div><span class="e">📈</span><b>4. Vermehrung</b><br>Alle Nachkommen sind ebenfalls resistent.</div></div><p>Resistenz-Gene liegen oft auf <b>Plasmiden</b> und können an andere Bakterien weitergegeben werden. Sind Bakterien gegen viele Antibiotika resistent, heißen sie <b>multiresistent</b> (z. B. MRSA).</p><p><b>Was Resistenzen fördert:</b> Antibiotika ohne Grund (z. B. bei Erkältung), falsche Einnahme, sehr viele Antibiotika in der Tierhaltung.<br><b>Was hilft:</b> Antibiotika nur wenn nötig und richtig einnehmen, Hygiene, Impfungen, Forschung an neuen Wirkstoffen.</p>`},
+  {type:'order',title:'Multi-Resis Geheimnis',q:'Bringe die Entstehung einer Resistenz in die richtige Reihenfolge.',items:['Durch eine zufällige Mutation wird ein Bakterium resistent.','Ein Antibiotikum wird eingenommen.','Die empfindlichen Bakterien sterben ab.','Das resistente Bakterium überlebt und hat keine Konkurrenz mehr.','Es vermehrt sich – alle Nachkommen sind resistent.']},
+  {type:'tf',title:'Letzter Check vor dem Kampf',q:'Richtig oder falsch?',items:[['Wer oft Antibiotika nimmt, wird selbst resistent.',false],['Bakterien können Resistenz-Gene über Plasmide weitergeben.',true],['Antibiotika bei Erkältungen fördern Resistenzen.',true],['Händewaschen hilft, die Ausbreitung resistenter Keime zu bremsen.',true]]},
+  {type:'dialog',lines:[['resi','Ihr wollt mich herausfordern? Na dann los! Beantwortet meine Fragen – jede falsche Antwort macht mich stärker! 😈'],['prof','Jede richtige Antwort ist ein Treffer gegen Multi-Resi! Zeig ihm, was du gelernt hast, {name}!']]},
+  {type:'boss',title:'Endkampf'}
+ ],
+ outro:[['resi','Neeeiiin! Besiegt … durch WISSEN! Ich zerfalle zu Staub … 💨'],['mayor','{name}! Du hast es geschafft! Die Keimbande ist besiegt und Immunia ist wieder gesund! 🎉🎉🎉'],['fressi','Danke, Kommandant*in! Und vergiss nie: Hände waschen, gesund leben, impfen lassen – und Antibiotika nur, wenn es wirklich nötig ist! 🟡']],
+ reward:{coins:400,xp:200,health:100,cards:['resistenz']}}
+];
+const QIDX=Object.fromEntries(QUESTS.map((q,i)=>[q.id,i]));
+
+/* Kampf-Daten */
+const DEF={haut:'🧱 Intakte Haut',schleim:'🌊 Schleimhaut & Flimmerhärchen',magen:'🧪 Magensäure',fress:'🟡 Fresszellen',helfer:'📣 T-Helferzellen',plasma:'🏭 Plasmazellen',anti:'🔱 Antikörper',killer:'⚔️ T-Killerzellen',gedaechtnis:'🧠 Gedächtniszellen',fieber:'🌡️ Fieber'};
+const ENEMIES=[
+ ['🦠','Bakterien landen auf deiner gesunden, unverletzten Hand und wollen in den Körper.','haut','Die intakte Haut ist eine dichte Mauer.'],
+ ['🤧','Staub und Bakterien werden mit der Atemluft in die Nase gesaugt.','schleim','Schleim fängt sie ein, Flimmerhärchen befördern sie hinaus.'],
+ ['🍖','Mit dem Mittagessen gelangen Keime in den Magen.','magen','Die Salzsäure im Magen tötet viele Keime ab.'],
+ ['🩹','Bakterien sind durch eine Schürfwunde eingedrungen.','fress','Fresszellen kommen sofort und verdauen die Bakterien.'],
+ ['❓','Ein unbekannter Erreger wurde entdeckt. Die Spezialeinheit muss alarmiert werden!','helfer','T-Helferzellen erkennen das Antigen und schlagen Alarm.'],
+ ['🏭','Die Abwehr braucht dringend passende Antikörper – wer stellt sie her?','plasma','Plasmazellen (aus B-Zellen) sind Antikörper-Fabriken.'],
+ ['👾','Tausende Grippeviren schwimmen frei im Blut.','anti','Antikörper binden an die Viren und verklumpen sie.'],
+ ['🏚️','Grippeviren haben sich in Körperzellen versteckt und vermehren sich dort.','killer','T-Killerzellen zerstören die befallenen Körperzellen.'],
+ ['🔁','Ein Jahr später taucht genau derselbe Erreger wieder auf.','gedaechtnis','Gedächtniszellen erkennen ihn sofort – die Abwehr startet blitzschnell.'],
+ ['🔥','Die Erreger vermehren sich stark. Eine höhere Körpertemperatur soll sie bremsen.','fieber','Fieber bremst Erreger und beschleunigt die Abwehr.']
+];
+
+/* Fragenpool (Marktplatz-Quiz + Endkampf). Erste Antwort = richtig. Zahl = Kapitel */
+const POOL=[
+ ['Was sind Bakterien?',['Einzeller ohne Zellkern','Viren mit Zellwand','Kleine Pilze','Zellen mit Zellkern'],1],
+ ['Wie vermehren sich Bakterien?',['Durch Zweiteilung','Nur in Wirtszellen','Durch Eier','Durch Bestäubung'],1],
+ ['Wo vermehren sich Viren?',['Nur in lebenden Wirtszellen','Frei in der Luft','Im Leitungswasser','Auf Türklinken'],1],
+ ['Was ist am kleinsten?',['Ein Virus','Ein Bakterium','Eine Hautzelle','Ein Sandkorn'],1],
+ ['Welche Krankheit wird von Viren ausgelöst?',['Grippe','Scharlach','Salmonellose','Borreliose'],1],
+ ['Welche Krankheit wird von Bakterien ausgelöst?',['Salmonellose','Grippe','Masern','Windpocken'],1],
+ ['Wozu dient die Geißel eines Bakteriums?',['Zur Fortbewegung','Zur Eiweißherstellung','Als Schutzhülle','Zur Verdauung'],1],
+ ['Was stellen Ribosomen her?',['Eiweiße','Fett','Zucker','Sauerstoff'],1],
+ ['Welche Bakterien sind nützlich?',['Darmbakterien','Salmonellen','Streptokokken','Borrelien'],1],
+ ['Wie nennt man das Eindringen und Vermehren von Erregern?',['Infektion','Impfung','Immunität','Allergie'],1],
+ ['Niesen und Husten übertragen Erreger durch …',['Tröpfcheninfektion','Schmierinfektion','Insektenstich','Lebensmittel'],2],
+ ['Was ist die Inkubationszeit?',['Zeit zwischen Ansteckung und ersten Symptomen','Dauer der ganzen Krankheit','Zeit bis zur Genesung','Zeit im Wartezimmer'],2],
+ ['Wohin solltest du niesen?',['In die Armbeuge','In die Hand','In die Luft','Auf den Tisch'],2],
+ ['Wie lange sollte man die Hände mit Seife waschen?',['Mindestens 20 Sekunden','2 Sekunden','5 Sekunden','10 Minuten'],2],
+ ['Welches Lebensmittel ist eine typische Salmonellen-Quelle?',['Rohe Eier','Gekochte Nudeln','Brot','Äpfel'],2],
+ ['Wie werden Salmonellen sicher abgetötet?',['Erhitzen auf mindestens 70 °C','Einfrieren','Kühlen auf 7 °C','Mit Salz bestreuen'],2],
+ ['Typische Symptome einer Salmonellose?',['Durchfall, Bauchschmerzen, Erbrechen, Fieber','Husten und Schnupfen','Juckende Augen','Ohrenschmerzen'],2],
+ ['Wie wird Borreliose übertragen?',['Durch einen Zeckenstich','Durch Niesen','Durch rohe Eier','Durch Händeschütteln'],2],
+ ['Was ist bei starkem Durchfall besonders wichtig?',['Viel trinken','Viel Sport','Nichts trinken','Viel Süßes essen'],2],
+ ['Warum verschiedene Bretter für Fleisch und Gemüse?',['Damit keine Keime vom rohen Fleisch aufs Gemüse kommen','Damit das Messer scharf bleibt','Weil es schöner aussieht','Wegen des Geschmacks'],2],
+ ['Wie taut man Hähnchen richtig auf?',['Im Kühlschrank','In der Sonne','Auf der Heizung','Auf dem Küchentisch über Nacht'],2],
+ ['Was ist die erste Barriere gegen Erreger?',['Die Haut','Die Antikörper','Die Gedächtniszellen','Die Killerzellen'],3],
+ ['Was machen Fresszellen?',['Sie umfließen Erreger und verdauen sie','Sie bilden Antikörper','Sie merken sich Erreger','Sie bilden Magensäure'],3],
+ ['Was tötet viele Keime in der Nahrung ab?',['Die Magensäure','Die Flimmerhärchen','Die Tränen','Die Haut'],3],
+ ['Welche Zellen bilden Antikörper?',['Plasmazellen (aus B-Zellen)','Fresszellen','Killerzellen','Rote Blutkörperchen'],3],
+ ['Nach welchem Prinzip passen Antikörper zu Antigenen?',['Schlüssel-Schloss-Prinzip','Zufallsprinzip','Magnetprinzip','Gegenstromprinzip'],3],
+ ['Was machen T-Killerzellen?',['Sie zerstören von Viren befallene Körperzellen','Sie bilden Antikörper','Sie transportieren Sauerstoff','Sie produzieren Schleim'],3],
+ ['Wer schlägt in der spezifischen Abwehr Alarm?',['T-Helferzellen','Rote Blutkörperchen','Hautzellen','Plasmazellen'],3],
+ ['Woran erkennt man eine Entzündung?',['Rötung, Schwellung, Wärme, Schmerz','Blässe und Kälte','Gänsehaut','Haarausfall'],3],
+ ['Warum ist Fieber sinnvoll?',['Es bremst Erreger und beschleunigt die Abwehr','Es tötet alle Viren sofort','Es kühlt den Körper','Es hat keinen Sinn'],3],
+ ['Was bedeutet „unspezifische Abwehr“?',['Sie wirkt gegen alle Erreger gleich','Sie wirkt nur gegen ein Virus','Sie entsteht durch Impfung','Sie besteht nur aus Antikörpern'],3],
+ ['Warum bekommt man Masern meist nur einmal?',['Gedächtniszellen erkennen den Erreger sofort wieder','Masern-Viren sterben aus','Die Haut wird dicker','Man hat danach mehr Magensäure'],4],
+ ['Was wird bei einer aktiven Impfung gespritzt?',['Abgeschwächte oder abgetötete Erreger bzw. Teile davon','Fertige Antikörper','Antibiotika','Vitamine'],4],
+ ['Was wird bei einer passiven Impfung gespritzt?',['Fertige Antikörper','Abgeschwächte Erreger','Antibiotika','Fresszellen'],4],
+ ['Welcher Impfschutz hält länger?',['Aktive Impfung','Passive Impfung','Beide gleich lang','Keiner von beiden'],4],
+ ['Warum gibt es jedes Jahr eine neue Grippeimpfung?',['Das Grippevirus verändert sich ständig','Der Impfstoff wird schlecht','Aus Tradition','Weil man es vergisst'],4],
+ ['Wer entwickelte 1796 die erste Impfung (gegen Pocken)?',['Edward Jenner','Alexander Fleming','Robert Koch','Albert Einstein'],4],
+ ['Wogegen wirken Antibiotika?',['Gegen Bakterien','Gegen Viren','Gegen Allergien','Gegen Kopfschmerzen'],5],
+ ['Wer entdeckte das Penicillin?',['Alexander Fleming','Edward Jenner','Marie Curie','Louis Pasteur'],5],
+ ['Wer wird bei einer Antibiotika-Resistenz resistent?',['Die Bakterien','Der Mensch','Das Medikament','Die Fresszellen'],5],
+ ['Was fördert Resistenzen?',['Antibiotika ohne Grund nehmen, z. B. bei Erkältung','Hände waschen','Impfungen','Gesunde Ernährung'],5],
+ ['Wie heißt der Vorgang, bei dem nur resistente Bakterien überleben?',['Selektion','Infektion','Inkubation','Impfung'],5],
+ ['Was macht man mit Antibiotika-Resten?',['In der Apotheke fragen, wie man sie entsorgt','In die Toilette spülen','Freunden schenken','Für die nächste Erkältung aufheben'],5],
+ ['Wie wirkt Penicillin?',['Es stört den Aufbau der Zellwand','Es stärkt die Haut','Es bildet Antikörper','Es tötet Viren'],5],
+ ['Warum schaden Antibiotika unseren Zellen kaum?',['Unsere Zellen haben keine Zellwand und andere Ribosomen','Unsere Zellen sind größer','Antibiotika wirken nur im Magen','Unsere Zellen sind resistent'],5]
+];
+
+/* =====================================================
+   CHARAKTER-ERSTELLUNG UI
+===================================================== */
+function buildCreator(){
+  const rr=$('#optRole');rr.innerHTML='';
+  Object.entries(ROLES).forEach(([k,r])=>{const b=el('button','role'+(P.role===k?' sel':''),`<span class="ri">${r.icon}</span><b>${r.name}</b><small>${r.perk}</small>`);b.onclick=()=>{P.role=k;buildCreator();};rr.appendChild(b);});
+  const sw=(id,arr,key)=>{const c=$(id);c.innerHTML='';arr.forEach(v=>{const b=el('button','sw'+(P[key]===v?' sel':''));b.style.background=v;b.onclick=()=>{P[key]=v;buildCreator();};c.appendChild(b);});};
+  const ch=(id,obj,key)=>{const c=$(id);c.innerHTML='';Object.entries(obj).forEach(([k,n])=>{const b=el('button','chip'+(P[key]===k?' sel':''),n);b.onclick=()=>{P[key]=k;buildCreator();};c.appendChild(b);});};
+  sw('#optSkin',SKINS,'skin');ch('#optHair',HAIRS,'hair');sw('#optHairCol',HAIRCOL,'hairCol');ch('#optOutfit',OUTFITS,'outfit');sw('#optColor',COLORS,'color');ch('#optAcc',ACCS,'acc');
+  drawPreview();
+}
+function drawPreview(){$('#avPreview').innerHTML=avatarSVG(P).replace('<svg','<svg class="av-big"');$('#pvName').textContent=P.name||'Dein Name';$('#pvRole').textContent=ROLES[P.role].icon+' '+ROLES[P.role].name;}
+function randomAvatar(){P.skin=pick(SKINS);P.hair=pick(Object.keys(HAIRS));P.hairCol=pick(HAIRCOL);P.outfit=pick(Object.keys(OUTFITS));P.color=pick(COLORS);P.acc=pick(Object.keys(ACCS));P.role=pick(Object.keys(ROLES));buildCreator();}
+function startGame(){
+  const n=$('#inName').value.trim();if(!n){toast('✏️ Bitte gib zuerst deinen Namen ein!');$('#inName').focus();return;}
+  P.name=n;S=newState();S.player=Object.assign({},P);save();
+  $('#create').classList.add('hidden');$('#game').classList.remove('hidden');renderAll();
+  showDialog([['mayor','Hallo {name}! Willkommen in Immunia. Gut, dass du da bist – wir haben ein riesiges Problem! 😰'],['mayor','Seit unserem großen Stadtfest liegen immer mehr Menschen krank im Bett: Bauchweh, Durchfall, Fieber, Husten … Schau dir die Stadt an – überall Keime! 🤒'],['mayor','Ich ernenne dich hiermit zur oder zum neuen Gesundheitsbeauftragten. Deine Mission: Finde heraus, was los ist, baue die Stadt aus und mach Immunia wieder gesund!'],['salmo','Hehehe … Niemand wird uns aufhalten. Die KEIMBANDE übernimmt diese Stadt! 🦠'],['mayor','W-Wer war das?! … Egal. Komm ins Rathaus (das Gebäude mit dem roten Ausrufezeichen), dort bekommst du deinen ersten Auftrag!']]);
+}
+
+/* =====================================================
+   HUD / KARTE
+===================================================== */
+function rankOf(xp){let r=RANKS[0],nx=null;for(let i=0;i<RANKS.length;i++){if(xp>=RANKS[i][0]){r=RANKS[i];nx=RANKS[i+1]||null;}}return {name:r[1],min:r[0],next:nx};}
+function renderAll(){renderHUD();renderMap();renderBanner();}
+function renderHUD(){
+  const p=S.player;$('#hudAv').innerHTML=avatarSVG(p);$('#hudName').textContent=p.name;
+  const rk=rankOf(S.xp);$('#hudRank').textContent=ROLES[p.role].icon+' '+rk.name;
+  const pct=rk.next?((S.xp-rk.min)/(rk.next[0]-rk.min)*100):100;$('#xpBar').style.width=pct+'%';
+  $('#xpTxt').textContent=rk.next?`${S.xp} XP · nächster Rang bei ${rk.next[0]} XP`:`${S.xp} XP · höchster Rang!`;
+  $('#hudCoins').textContent=S.coins;$('#hudHealth').textContent=S.health;$('#healthBar').style.width=S.health+'%';
+}
+function questStatus(q){
+  if(S.quests[q.id])return 'done';
+  const i=QIDX[q.id];if(i>0&&!S.quests[QUESTS[i-1].id])return 'locked';
+  const b=BUILD[q.loc];if(!b.pre&&!S.built[q.loc])return 'needBuild';
+  return 'avail';
+}
+function currentQuest(){return QUESTS.find(q=>!S.quests[q.id]);}
+function plotUnlocked(k){const b=BUILD[k];return b.pre||!b.unlock||!!S.quests[b.unlock];}
+function renderMap(){
+  const m=$('#map');m.innerHTML='';
+  const byTile={};Object.entries(BUILD).forEach(([k,b])=>byTile[b.tile]={kind:'b',k});HOUSES.forEach(h=>byTile[h.t]={kind:'h',h});
+  for(let t=0;t<30;t++){
+    const info=byTile[t];const d=el('div','tile');
+    if(info&&info.kind==='b'){const b=BUILD[info.k];
+      if(b.pre||S.built[info.k]){d.classList.add('bld');d.innerHTML=`<span class="em">${b.icon}</span><span class="lb">${b.name}</span>`;
+        const has=QUESTS.some(q=>q.loc===info.k&&questStatus(q)==='avail');if(has)d.appendChild(el('span','badge','!'));
+        if(info.k===S._justBuilt){d.querySelector('.em').classList.add('building-anim');S._justBuilt=null;}
+      }else{d.classList.add('plot');const un=plotUnlocked(info.k);if(!un)d.classList.add('locked');
+        d.innerHTML=`<span class="em">${un?'🚧':'🔒'}</span><span class="lb">${un?b.name+'<br>🪙 '+b.cost:'Bauplatz'}</span>`;
+        if(un&&S.coins>=b.cost)d.appendChild(el('span','badge','🔨'));}
+      d.onclick=()=>openBuilding(info.k);
+    }else if(info&&info.kind==='h'){const sick=S.health<info.h.th;d.classList.add('bld');d.innerHTML=`<span class="em">🏠</span><span class="lb">${info.h.n}</span><span class="sick">${sick?'🤒':'😊'}</span>`;
+      d.onclick=()=>toast(sick?`🏠 ${info.h.n}: „Uns geht's gar nicht gut … 🤒 Bitte hilf uns!“`:`🏠 ${info.h.n}: „Uns geht es wieder prima! Danke, ${S.player.name}! 😊“`);
+    }else{const dc=S.decor[t];if(dc){d.classList.add('bld');d.innerHTML=`<span class="em">${DECOR[dc].e}</span><span class="lb">${DECOR[dc].n}</span>`;d.onclick=()=>toast(DECOR[dc].e+' '+DECOR[dc].m);}
+      else{if(placing)d.classList.add('placing');d.onclick=()=>{if(placing)placeDecor(t);else toast('🌱 Freie Fläche – im Deko-Shop kannst du hier etwas bauen.');};}}
+    m.appendChild(d);
+  }
+  const fog=$('#fog');const op=Math.max(0,(80-S.health)/80)*.55;fog.style.opacity=op;
+  if(!fog.dataset.init){fog.dataset.init=1;for(let i=0;i<14;i++){const s=el('span',null,pick(['🦠','👾','🦠','💨']));s.style.left=Math.random()*92+'%';s.style.top=Math.random()*90+'%';s.style.animationDelay=-Math.random()*9+'s';fog.appendChild(s);}}
+}
+function renderBanner(){
+  const b=$('#nextBanner');const q=currentQuest();
+  if(!q){b.innerHTML=`<span class="ic">🏆</span><span style="flex:1">Mission erfüllt! Immunia ist gerettet. Du kannst weiter beim Marktplatz-Quiz üben, die Stadt verschönern und die Abwehrschlacht im Krankenhaus wiederholen.</span><button class="btn sm sun" onclick="showCert()">🏅 Urkunde</button>`;return;}
+  const st=questStatus(q);const loc=BUILD[q.loc];
+  if(st==='avail')b.innerHTML=`<span class="ic">❗</span><span style="flex:1">Nächster Auftrag: <b>${q.title}</b> – gehe zu: ${loc.icon} ${loc.name}</span><button class="btn sm" onclick="startQuest('${q.id}')">Los geht's!</button>`;
+  else if(st==='needBuild'){const enough=S.coins>=loc.cost;b.innerHTML=`<span class="ic">🔨</span><span style="flex:1">Baue jetzt: <b>${loc.icon} ${loc.name}</b> (🪙 ${loc.cost}). ${enough?'Du hast genug Taler – tippe auf den Bauplatz!':`Dir fehlen noch 🪙 ${loc.cost-S.coins}. Verdiene Taler beim <b>Marktplatz-Quiz</b> 🏪!`}</span>${enough?`<button class="btn sm sun" onclick="openBuilding('${q.loc}')">Bauen</button>`:`<button class="btn sm violet" onclick="startQuiz()">Zum Quiz</button>`}`;}
+}
+
+/* =====================================================
+   MODAL
+===================================================== */
+function openModal(html,{closable=true}={}){const m=$('#modal');m.innerHTML=(closable?'<button class="close" onclick="closeModal()">✕</button>':'')+html;$('#overlay').classList.remove('hidden');m.scrollTop=0;return m;}
+function closeModal(){$('#overlay').classList.add('hidden');stopTimers();}
+$('#overlay').addEventListener('click',e=>{if(e.target.id==='overlay'&&$('#modal .close'))closeModal();});
+
+function openBuilding(k){
+  const b=BUILD[k];
+  if(!b.pre&&!S.built[k]){
+    if(!plotUnlocked(k)){toast('🔒 Dieser Bauplatz wird später in der Geschichte freigeschaltet.');return;}
+    const can=S.coins>=b.cost;
+    openModal(`<div style="text-align:center"><div style="font-size:4rem">${b.icon}</div><h2>${b.name} bauen?</h2><p>${b.desc}</p><p style="font-weight:900;font-size:1.2rem">Kosten: 🪙 ${b.cost} · Du hast: 🪙 ${S.coins}</p><p>❤️ Stadtgesundheit +${b.health} %</p>${can?`<button class="btn sun" onclick="build('${k}')">🔨 Jetzt bauen</button>`:`<p style="color:var(--bad);font-weight:800">Dir fehlen noch ${b.cost-S.coins} Taler. Verdiene welche beim Marktplatz-Quiz!</p><button class="btn violet" onclick="startQuiz()">🏪 Zum Marktplatz-Quiz</button>`}</div>`);
+    return;
+  }
+  let html=`<div class="q-head"><span style="font-size:3rem">${b.icon}</span><h2 style="margin:0">${b.name}</h2></div><p>${b.desc}</p>`;
+  const qs=QUESTS.filter(q=>q.loc===k);
+  if(qs.length){html+='<h3>Aufträge hier</h3>';qs.forEach(q=>{const st=questStatus(q);html+=`<div class="row"><span class="txt"><b>${q.title}</b><br><small>${q.chap}</small></span>${st==='done'?'<span style="font-weight:900;color:var(--ok)">✓ erledigt</span>':st==='avail'?`<button class="btn sm" onclick="startQuest('${q.id}')">Starten</button>`:'<span style="color:var(--muted);font-weight:800">🔒 später</span>'}</div>`;});}
+  if(k==='markt')html+=`<div style="text-align:center;margin-top:10px"><button class="btn violet" onclick="startQuiz()">🎯 Marktplatz-Quiz starten</button><p style="color:var(--muted);font-size:.9rem">6 Fragen zu allen Themen, die du schon kennst · 🪙 10 pro richtige Antwort · Bonus bei 6/6</p></div>`;
+  if(k==='kh'&&S.quests.q9)html+=`<div style="text-align:center;margin-top:10px"><button class="btn coral" onclick="startTraining()">⚔️ Abwehr-Training (wiederholbar)</button><p style="color:var(--muted);font-size:.9rem">🪙 5 pro besiegtem Erreger</p></div>`;
+  if(k==='rathaus'&&S.quests.q12)html+=`<div style="text-align:center"><button class="btn sun" onclick="showCert()">🏅 Urkunde anzeigen</button></div>`;
+  openModal(html);
+}
+function build(k){
+  const b=BUILD[k];if(S.coins<b.cost)return;S.coins-=b.cost;S.built[k]=true;S._justBuilt=k;addHealth(b.health);save();closeModal();
+  confetti();toast(`🏗️ ${b.name} wurde gebaut! ❤️ +${b.health} %`);renderAll();
+}
+function addHealth(h){const cap=S.quests.q12?100:95;S.health=Math.min(cap,S.health+h);}
+function coinGain(c){return Math.round(c*(S.player.role==='hygiene'?1.15:1));}
+function xpGain(x){return Math.round(x*(S.player.role==='forscher'?1.2:1));}
+function addXP(x){const before=rankOf(S.xp).name;S.xp+=x;const after=rankOf(S.xp).name;if(before!==after)setTimeout(()=>{confetti();toast(`⭐ Neuer Rang: ${after}!`,3500);},600);}
+
+/* =====================================================
+   DIALOG
+===================================================== */
+let dlgQueue=[],dlgCb=null,typing=null,fullTxt='';
+function fill(t){return t.replace(/\{name\}/g,S&&S.player?S.player.name:P.name);}
+function showDialog(lines,cb){dlgQueue=lines.slice();dlgCb=cb||null;$('#dlgWrap').classList.remove('hidden');nextLine();}
+function nextLine(){
+  if(typing){clearInterval(typing);typing=null;$('#dlgTxt').textContent=fullTxt;return;}
+  if(!dlgQueue.length){$('#dlgWrap').classList.add('hidden');const c=dlgCb;dlgCb=null;if(c)c();return;}
+  const [who,txt]=dlgQueue.shift();const n=NPC[who];
+  $('#dlg').classList.toggle('villain',!!n.villain);
+  $('#dlgPor').innerHTML=who==='me'?avatarSVG(S.player):n.por;$('#dlgWho').textContent=who==='me'?S.player.name:n.name;
+  fullTxt=fill(txt);let i=0;$('#dlgTxt').textContent='';
+  typing=setInterval(()=>{i+=2;$('#dlgTxt').textContent=fullTxt.slice(0,i);if(i>=fullTxt.length){clearInterval(typing);typing=null;}},18);
+}
+$('#dlgWrap').addEventListener('click',nextLine);
+
+/* =====================================================
+   QUEST-ABLAUF
+===================================================== */
+let CQ=null; // {q, step, mistakes}
+function startQuest(id){
+  const q=QUESTS[QIDX[id]];if(questStatus(q)!=='avail'){toast('Dieser Auftrag ist noch nicht verfügbar.');return;}
+  closeModal();CQ={q,step:0,mistakes:0};
+  showDialog(q.intro,()=>runStep());
+}
+function runStep(){
+  const q=CQ.q,st=q.steps[CQ.step];
+  if(!st){finishQuest();return;}
+  if(st.type==='dialog'){$('#overlay').classList.add('hidden');showDialog(st.lines,()=>{CQ.step++;runStep();});return;}
+  const dots=q.steps.map((s,i)=>`<i class="${i<CQ.step?'on':i===CQ.step?'cur':''}"></i>`).join('');
+  const m=openModal(`<div class="q-head"><span class="chap">${q.chap}</span><b style="font-family:Fredoka,Nunito,sans-serif;font-size:1.25rem">${q.title}</b></div><div class="dots">${dots}</div><div id="stepBody"></div><div id="stepNav" style="margin-top:14px;display:flex;justify-content:space-between;flex-wrap:wrap"></div>`,{closable:true});
+  m.querySelector('.close').onclick=()=>{closeModal();toast('Auftrag pausiert – du kannst ihn jederzeit neu starten.');CQ=null;renderAll();};
+  const body=$('#stepBody'),nav=$('#stepNav');
+  const back=CQ.step>0&&q.steps[CQ.step-1].type==='info'?`<button class="btn ghost" onclick="CQ.step--;runStep()">← Zurück</button>`:'<span></span>';
+  if(st.type==='info'){body.innerHTML=`<div class="info-box">${st.html}</div>`;nav.innerHTML=back+`<button class="btn" onclick="CQ.step++;runStep()">Verstanden – weiter →</button>`;return;}
+  const next=el('button','btn','Weiter →');next.disabled=true;next.onclick=()=>{CQ.step++;runStep();};
+  nav.innerHTML=back;nav.appendChild(next);
+  const onSolved=()=>{next.disabled=false;next.classList.add('sun');};
+  const onFail=()=>{CQ.mistakes++;};
+  if(st.type==='battle'){renderBattle(body,{mode:'defend',onWin:()=>{CQ.step++;runStep();},onFail});nav.innerHTML='';return;}
+  if(st.type==='boss'){renderBattle(body,{mode:'boss',onWin:()=>{CQ.step++;runStep();},onFail});nav.innerHTML='';return;}
+  renderTask(body,st,onSolved,onFail);
+}
+function finishQuest(){
+  const q=CQ.q,mis=CQ.mistakes;closeModal();
+  showDialog(q.outro,()=>{
+    const r=q.reward;const factor=Math.max(.5,1-.1*mis);
+    const coins=coinGain(Math.round(r.coins*factor/5)*5);const xp=xpGain(r.xp);
+    S.quests[q.id]=true;S.coins+=coins;addXP(xp);
+    if(r.health===100){S.health=100;}else addHealth(r.health||0);
+    const newCards=(r.cards||[]).filter(c=>!S.cards[c]);newCards.forEach(c=>S.cards[c]=true);
+    save();renderAll();confetti();
+    const unlocked=Object.entries(BUILD).filter(([k,b])=>b.unlock===q.id).map(([k,b])=>b);
+    let html=`<div style="text-align:center"><div style="font-size:3.5rem">🏆</div><h2>Auftrag erfüllt!</h2><p style="font-weight:800">${q.title}</p><div class="reward-list">🪙 +${coins} Taler ${mis?`<small style="color:var(--muted)">(${mis} Fehler)</small>`:'<small style="color:var(--ok)">(fehlerfrei – volle Belohnung!)</small>'}<br>⭐ +${xp} XP<br>❤️ Stadtgesundheit: ${S.health} %</div>`;
+    if(newCards.length)html+=`<h3>📖 Neue Wissenskarte${newCards.length>1?'n':''}!</h3><div class="cards" style="justify-content:center">${newCards.map(c=>cardHTML(c,true)).join('')}</div>`;
+    if(unlocked.length)html+=`<p style="font-weight:900;background:#fff6d6;border-radius:12px;padding:10px">🚧 Neuer Bauplatz freigeschaltet: ${unlocked.map(b=>b.icon+' '+b.name+' (🪙 '+b.cost+')').join(', ')}</p>`;
+    html+=q.id==='q12'?`<button class="btn sun" onclick="showCert()">🏅 Zur Urkunde</button>`:`<button class="btn" onclick="closeModal()">Weiter</button>`;
+    openModal(html+'</div>');CQ=null;
+  });
+}
+
+/* =====================================================
+   AUFGABENTYPEN
+===================================================== */
+function hintBlock(t,holder){
+  if(!t.hint)return;
+  const free=S.player.role==='detektiv';
+  const b=el('button','btn ghost sm',free?'💡 Tipp (kostenlos)':'💡 Tipp (🪙 15)');const h=el('div','hint','💡 '+t.hint);
+  b.onclick=()=>{if(!free){if(S.coins<15){toast('Nicht genug Taler für einen Tipp.');return;}S.coins-=15;save();renderHUD();}h.style.display='block';b.remove();};
+  holder.appendChild(b);holder.appendChild(h);
+}
+function renderTask(holder,t,onSolved,onFail){
+  holder.innerHTML='';holder.appendChild(el('div','task-title','✏️ '+t.title));holder.appendChild(el('div','task-q',t.q));
+  const body=el('div');holder.appendChild(body);let check=null;let solved=false;
+  if(t.type==='mc'){
+    const ord=shuffle(t.options.map((o,i)=>i));let sel=null;
+    const btns=ord.map(i=>{const b=el('button','opt',t.options[i]);b.dataset.i=i;b.onclick=()=>{if(solved)return;btns.forEach(x=>x.classList.remove('sel','wrong'));b.classList.add('sel');sel=i;};body.appendChild(b);return b;});
+    check=()=>{if(sel===null)return [null,'Wähle zuerst eine Antwort.'];const b=btns.find(x=>+x.dataset.i===sel);const ok=sel===t.correct;b.classList.add(ok?'right':'wrong');return [ok,ok?'Richtig! 🎉':'Leider falsch – versuche es noch einmal.'];};
+  }
+  if(t.type==='tf'||t.type==='cat'){
+    const cats=t.type==='tf'?['✔ richtig','✘ falsch']:t.cats;
+    const items=t.type==='tf'?t.items.map(([x,v])=>[x,v?0:1]):shuffle(t.items);
+    const rows=items.map(([txt,c])=>{const r=el('div','row');r.appendChild(el('span','txt',txt));const g=el('div','pills');const o={r,v:null,c};
+      cats.forEach((cn,ci)=>{const p=el('button','pill',cn);p.onclick=()=>{if(solved)return;g.querySelectorAll('.pill').forEach(x=>x.classList.remove('sel'));p.classList.add('sel');o.v=ci;r.classList.remove('right','wrong');};g.appendChild(p);});
+      r.appendChild(g);body.appendChild(r);return o;});
+    check=()=>{if(rows.some(o=>o.v===null))return [null,'Bitte bearbeite alle Zeilen.'];let all=true;rows.forEach(o=>{const ok=o.v===o.c;o.r.classList.toggle('right',ok);o.r.classList.toggle('wrong',!ok);if(!ok)all=false;});return [all,all?'Alles richtig! 🎉':'Die rot markierten Zeilen stimmen noch nicht.'];};
+  }
+  if(t.type==='gap'){
+    const sols=[];const w=el('div','gap');
+    w.innerHTML=t.text.replace(/\{\{(.*?)\}\}/g,(m,inner)=>{const o=inner.split('|');sols.push(o[0]);return `<select data-g="${sols.length-1}"><option value="">…</option>${shuffle(o).map(x=>`<option>${x}</option>`).join('')}</select>`;});
+    body.appendChild(w);w.querySelectorAll('select').forEach(s=>s.onchange=()=>s.classList.remove('right','wrong'));
+    check=()=>{let all=true;w.querySelectorAll('select').forEach(s=>{const ok=s.value===sols[+s.dataset.g];s.classList.toggle('right',ok);s.classList.toggle('wrong',!ok);if(!ok)all=false;});return [all,all?'Perfekt! 🎉':'Einige Lücken (rot) stimmen noch nicht.'];};
+  }
+  if(t.type==='match'){
+    const rights=shuffle(t.pairs.map(p=>p[1]));
+    const rows=t.pairs.map(([l,r])=>{const row=el('div','row');row.appendChild(el('span','txt','<b>'+l+'</b>'));const s=el('select');s.innerHTML='<option value="">– wählen –</option>'+rights.map(x=>`<option>${x}</option>`).join('');s.onchange=()=>row.classList.remove('right','wrong');row.appendChild(s);body.appendChild(row);return {row,s,r};});
+    check=()=>{if(rows.some(o=>!o.s.value))return [null,'Bitte ordne alles zu.'];let all=true;rows.forEach(o=>{const ok=o.s.value===o.r;o.row.classList.toggle('right',ok);o.row.classList.toggle('wrong',!ok);if(!ok)all=false;});return [all,all?'Alles richtig zugeordnet! 🎉':'Die rot markierten Zuordnungen stimmen noch nicht.'];};
+  }
+  if(t.type==='order'){
+    let cur=shuffle(t.items.map((x,i)=>i));if(cur.every((v,i)=>v===i))cur.reverse();
+    const list=el('div');body.appendChild(list);
+    const draw=()=>{list.innerHTML='';cur.forEach((idx,pos)=>{const it=el('div','ord',`<span class="p">${pos+1}.</span><span class="t">${t.items[idx]}</span>`);const ar=el('div','ar');const up=el('button',null,'▲'),dn=el('button',null,'▼');
+      up.onclick=()=>{if(solved||pos===0)return;[cur[pos-1],cur[pos]]=[cur[pos],cur[pos-1]];draw();};dn.onclick=()=>{if(solved||pos===cur.length-1)return;[cur[pos+1],cur[pos]]=[cur[pos],cur[pos+1]];draw();};ar.append(up,dn);it.appendChild(ar);list.appendChild(it);});};
+    draw();
+    check=()=>{let all=true;[...list.children].forEach((it,pos)=>{const ok=cur[pos]===pos;it.classList.toggle('right',ok);it.classList.toggle('wrong',!ok);if(!ok)all=false;});return [all,all?'Richtige Reihenfolge! 🎉':'Noch nicht ganz. Grün = richtige Position.'];};
+  }
+  if(t.type==='pair'){
+    const shapes=t.shapes;const L=shuffle(shapes),R=shuffle(shapes);const pairs={};let selL=null;
+    const cols=el('div','pair-cols');const cl=el('div',null,'<b>🦠 Erreger mit Antigen</b>'),cr=el('div',null,'<b>🔱 Antikörper</b>');cols.append(cl,cr);body.appendChild(cols);
+    const lEls={},rEls={};
+    const refresh=()=>{Object.values(lEls).forEach(e=>{e.classList.remove('sel');const tg=e.querySelector('.tag');if(tg)tg.remove();});Object.values(rEls).forEach(e=>{const tg=e.querySelector('.tag');if(tg)tg.remove();});
+      let n=1;Object.entries(pairs).forEach(([l,r])=>{lEls[l].appendChild(el('span','tag',n));rEls[r].appendChild(el('span','tag',n));n++;});if(selL)lEls[selL].classList.add('sel');};
+    L.forEach(s=>{const e=el('div','pair-item',shapeSVG(s,'ag')+'<span>Erreger</span>');e.onclick=()=>{if(solved)return;selL=s;Object.values(lEls).forEach(x=>x.classList.remove('right','wrong'));refresh();};cl.appendChild(e);lEls[s]=e;});
+    R.forEach(s=>{const e=el('div','pair-item',shapeSVG(s,'ab')+'<span>Antikörper</span>');e.onclick=()=>{if(solved||!selL)return;Object.keys(pairs).forEach(k=>{if(pairs[k]===s)delete pairs[k];});pairs[selL]=s;selL=null;Object.values(rEls).forEach(x=>x.classList.remove('right','wrong'));refresh();};cr.appendChild(e);rEls[s]=e;});
+    check=()=>{if(Object.keys(pairs).length<shapes.length)return [null,'Verbinde alle Erreger mit einem Antikörper.'];let all=true;shapes.forEach(s=>{const ok=pairs[s]===s;lEls[s].classList.toggle('right',ok);lEls[s].classList.toggle('wrong',!ok);rEls[pairs[s]].classList.toggle('right',ok);rEls[pairs[s]].classList.toggle('wrong',!ok);if(!ok)all=false;});return [all,all?'Jeder Schlüssel passt in sein Schloss! 🔑🎉':'Einige Antikörper passen nicht. Achte genau auf die Form!'];};
+  }
+  if(t.type==='hotspot'){
+    const k=el('div','kitchen','<div class="tiles"></div><div class="window"></div><div class="sunny">☀️</div><div class="fridge"></div>');body.appendChild(k);
+    const total=t.items.filter(i=>i.bad).length;let found=0;const cnt=el('div','kfound',`Gefunden: 0 / ${total}`);body.appendChild(cnt);const msg=el('div','fb');body.appendChild(msg);
+    t.items.forEach(it=>{const b=el('button','kitem',`<span class="e">${it.e}</span><span class="c">${it.c}</span>`);b.style.left=it.x+'%';b.style.top=it.y+'%';
+      b.onclick=()=>{if(b.classList.contains('found')||b.classList.contains('okay'))return;
+        if(it.bad){b.classList.add('found');found++;cnt.textContent=`Gefunden: ${found} / ${total}`;msg.className='fb ok';msg.innerHTML='✅ Fehler gefunden! '+it.m;if(found===total){msg.innerHTML+='<br><br>🎉 <b>Super – alle Fehler gefunden!</b>';onSolved();}}
+        else{b.classList.add('okay');msg.className='fb no';msg.innerHTML='❌ Kein Fehler: '+it.m;onFail();}};
+      k.appendChild(b);});
+    hintBlock(t,holder);return;
+  }
+  const cb=el('button','btn','Überprüfen');const fb=el('div','fb');holder.appendChild(cb);hintBlock(t,holder);holder.appendChild(fb);
+  cb.onclick=()=>{const [ok,m]=check();fb.className='fb '+(ok?'ok':'no');fb.innerHTML=(ok?'✅ ':ok===null?'ℹ️ ':'❌ ')+m;
+    if(ok===false)onFail();if(ok){solved=true;cb.remove();onSolved();}};
+}
+
+/* =====================================================
+   ABWEHRSCHLACHT / ENDKAMPF
+===================================================== */
+let tmr=null;
+function stopTimers(){if(tmr){clearInterval(tmr);tmr=null;}}
+function renderBattle(holder,{mode,onWin,onFail,training}){
+  stopTimers();
+  const lives0=3+(S.player.role==='arzt'?1:0);let lives=lives0;
+  let queue,total,hp;
+  if(mode==='boss'){const byCh=[1,2,3,4,5].map(c=>shuffle(POOL.filter(p=>p[2]===c)));queue=[];byCh.forEach(a=>queue.push(...a.slice(0,2)));queue=shuffle(queue.concat(shuffle(POOL).filter(p=>!queue.includes(p)).slice(0,2)));total=queue.length;hp=total;}
+  else{queue=shuffle(ENEMIES);total=queue.length;}
+  let done=0;const time=mode==='boss'?25:15;
+  const intro=mode==='boss'?`<div style="display:inline-block;width:110px">${RESI}</div><h3>Endkampf gegen Multi-Resi</h3><p>Beantworte <b>${total} Fragen</b>. Jede richtige Antwort ist ein Treffer! Du hast <b>${lives0} Leben</b> und ${time} Sekunden pro Frage.</p>`:`<div style="font-size:3.5rem">⚔️👾</div><h3>Abwehrschlacht</h3><p>Grippos Armee greift mit <b>${total} Angriffen</b> an. Wähle jeweils die richtige Abwehr. Du hast <b>${lives0} Leben</b> und ${time} Sekunden pro Angriff.</p>`;
+  holder.innerHTML=`<div class="battle">${intro}<button class="btn coral" id="bStart">⚔️ Kampf beginnen!</button></div>`;
+  $('#bStart').onclick=next;
+  function next(){
+    stopTimers();
+    if(lives<=0){holder.innerHTML=`<div class="battle"><div style="font-size:4rem">💔</div><h3>Niederlage!</h3><p>Die Erreger waren diesmal stärker. Schau dir die Infos noch einmal an und versuche es erneut!</p><button class="btn coral" id="bRetry">🔄 Nochmal versuchen</button></div>`;$('#bRetry').onclick=()=>renderBattle(holder,{mode,onWin,onFail,training});return;}
+    if(!queue.length){holder.innerHTML=`<div class="battle"><div style="font-size:4rem">🏆</div><h3>${mode==='boss'?'Multi-Resi ist besiegt!':'Sieg! Alle Angriffe abgewehrt!'}</h3><p>Übrige Leben: ${'❤️'.repeat(lives)}</p><button class="btn sun" id="bWin">Weiter →</button></div>`;confetti();$('#bWin').onclick=()=>onWin(done);return;}
+    const cur=queue.shift();let opts,correct,enemyEm,txt,expl;
+    if(mode==='boss'){txt=cur[0];correct=cur[1][0];opts=shuffle(cur[1]);enemyEm=RESI;expl='Richtig wäre: '+correct;}
+    else{enemyEm=cur[0];txt=cur[1];correct=DEF[cur[2]];const others=shuffle(Object.values(DEF).filter(v=>v!==correct)).slice(0,3);opts=shuffle([correct,...others]);expl=cur[3];}
+    holder.innerHTML=`<div class="battle"><div class="battle-top"><span class="hearts">${'❤️'.repeat(lives)}${'🖤'.repeat(Math.max(0,lives0-lives))}</span><span>${mode==='boss'?'Frage':'Angriff'} ${total-queue.length} / ${total}</span></div>
+      ${mode==='boss'?`<div style="font-weight:900;text-align:left">Multi-Resi: ${hp} / ${total} ❤️</div><div class="bosshp"><i style="width:${hp/total*100}%"></i></div>`:''}
+      <div class="enemy" id="bEnemy" style="${mode==='boss'?'width:110px':''}">${enemyEm}</div><div class="enemy-txt">${txt}</div><div class="timer"><i id="bTime"></i></div><div class="def-grid" id="bOpts"></div><div class="fb" id="bFb"></div></div>`;
+    const og=$('#bOpts');let answered=false;
+    const answer=(choice,btn)=>{if(answered)return;answered=true;stopTimers();const ok=choice===correct;
+      og.querySelectorAll('button').forEach(b=>{if(b.textContent===correct)b.classList.add('right');});
+      const fb=$('#bFb');
+      if(ok){done++;if(mode==='boss')hp--;$('#bEnemy').classList.add('hit');fb.className='fb ok';fb.innerHTML='💥 Treffer! '+(mode==='boss'?'':expl);if(training){S.coins+=5;save();renderHUD();}}
+      else{lives--;if(btn)btn.classList.add('wrong');$('#bEnemy').classList.add('shake');fb.className='fb no';fb.innerHTML=(choice===null?'⏰ Zu langsam! ':'❌ Falsch! ')+expl;if(onFail)onFail();queue.push(cur);}
+      const nb=el('button','btn',lives<=0?'Weiter':'Nächster '+(mode==='boss'?'Angriff':'Gegner')+' →');nb.onclick=next;fb.appendChild(el('br'));fb.appendChild(nb);};
+    opts.forEach(o=>{const b=el('button','def-btn',o);b.onclick=()=>answer(o,b);og.appendChild(b);});
+    let left=time*10;tmr=setInterval(()=>{left--;const ti=$('#bTime');if(ti)ti.style.width=(left/(time*10)*100)+'%';if(left<=0)answer(null,null);},100);
+  }
+}
+function startTraining(){
+  const m=openModal('<div id="trBody"></div>');
+  renderBattle($('#trBody'),{mode:'defend',training:true,onWin:(n)=>{addXP(xpGain(20));save();renderAll();openModal(`<div style="text-align:center"><div style="font-size:3rem">💪</div><h2>Training beendet!</h2><p class="reward-list">🪙 Taler wurden gutgeschrieben · ⭐ +${xpGain(20)} XP</p><button class="btn" onclick="closeModal()">Weiter</button></div>`);}});
+}
+
+/* =====================================================
+   MARKTPLATZ-QUIZ
+===================================================== */
+function maxChapter(){let c=0;[['q1',1],['q4',2],['q7',3],['q10',4],['q11',5]].forEach(([q,n])=>{if(S.quests[q])c=n;});return c;}
+function startQuiz(){
+  const ch=maxChapter();if(ch<1){toast('Das Quiz öffnet nach deinem ersten Auftrag im Rathaus.');return;}
+  const qs=shuffle(POOL.filter(p=>p[2]<=ch)).slice(0,6);let i=0,right=0;
+  const m=openModal('<div id="qzBody"></div>');
+  const show=()=>{stopTimers();const body=$('#qzBody');if(!body)return;
+    if(i>=qs.length){let c=right*10+(right===6?20:0);c=coinGain(c);const x=xpGain(right*8);S.coins+=c;addXP(x);S.quizPlays++;save();renderAll();if(right>=5)confetti();
+      body.innerHTML=`<div style="text-align:center"><div style="font-size:3.5rem">${right===6?'🏆':right>=4?'🎉':'📚'}</div><h2>${right} von 6 richtig!</h2><div class="reward-list">🪙 +${c} Taler ${right===6?'(inkl. Bonus!)':''}<br>⭐ +${x} XP</div><button class="btn violet" onclick="startQuiz()">🔄 Nochmal spielen</button><button class="btn ghost" onclick="closeModal()">Zur Stadt</button></div>`;return;}
+    const [q,opts]=qs[i];const correct=opts[0];
+    body.innerHTML=`<div class="q-head"><span class="chap">🏪 Marktplatz-Quiz</span><b>Frage ${i+1} / 6</b><span style="margin-left:auto;font-weight:900">✅ ${right}</span></div><div class="timer"><i id="qzT"></i></div><div class="task-title">${q}</div><div id="qzO"></div><div class="fb" id="qzF"></div>`;
+    let done=false;const ans=(o,b)=>{if(done)return;done=true;stopTimers();$('#qzO').querySelectorAll('.opt').forEach(x=>{if(x.textContent===correct)x.classList.add('right');});
+      const f=$('#qzF');if(o===correct){right++;f.className='fb ok';f.textContent='✅ Richtig! +10 Taler';}else{if(b)b.classList.add('wrong');f.className='fb no';f.textContent=(o===null?'⏰ Zeit abgelaufen! ':'❌ Falsch! ')+'Richtig: '+correct;}
+      const nb=el('button','btn','Weiter →');nb.onclick=()=>{i++;show();};f.appendChild(el('br'));f.appendChild(nb);};
+    shuffle(opts).forEach(o=>{const b=el('button','opt',o);b.onclick=()=>ans(o,b);$('#qzO').appendChild(b);});
+    let left=200;tmr=setInterval(()=>{left--;const t=$('#qzT');if(t)t.style.width=(left/2)+'%';if(left<=0)ans(null,null);},100);};
+  show();
+}
+
+/* =====================================================
+   QUESTLOG, ALBUM, SHOP, URKUNDE
+===================================================== */
+function openQuestLog(){
+  let html='<h2>📜 Questbuch</h2>';let lastCh='';
+  QUESTS.forEach(q=>{if(q.chap!==lastCh){html+=`<h3 style="margin:14px 0 4px">${q.chap}</h3>`;lastCh=q.chap;}
+    const st=questStatus(q);const loc=BUILD[q.loc];
+    const right=st==='done'?'<span style="color:var(--ok);font-weight:900">✓ erledigt</span>':st==='avail'?`<button class="btn sm" onclick="startQuest('${q.id}')">Starten</button>`:st==='needBuild'?`<span style="font-weight:800;color:#a86b00">🔨 Baue: ${loc.name}</span>`:'<span style="color:var(--muted);font-weight:800">🔒</span>';
+    html+=`<div class="row" style="${st==='avail'?'border-color:var(--sun);background:#fffbea':''}"><span class="txt"><b>${st==='locked'?'???':q.title}</b><br><small>📍 ${loc.icon} ${loc.name}</small></span>${right}</div>`;});
+  html+=`<h3 style="margin-top:16px">Nebenaufgaben (wiederholbar)</h3><div class="row"><span class="txt"><b>🏪 Marktplatz-Quiz</b><br><small>Wissen wiederholen, Taler verdienen · bisher ${S.quizPlays}× gespielt</small></span><button class="btn sm violet" onclick="startQuiz()">Spielen</button></div>`;
+  if(S.quests.q9)html+=`<div class="row"><span class="txt"><b>⚔️ Abwehr-Training</b><br><small>im Krankenhaus</small></span><button class="btn sm coral" onclick="startTraining()">Kämpfen</button></div>`;
+  openModal(html);
+}
+function cardHTML(k,isNew){const c=CARDS[k];return `<div class="gcard${isNew?' new':''}"><div class="ce">${c.e}</div><b>${c.n}</b><ul>${c.f.map(x=>`<li>${x}</li>`).join('')}</ul></div>`;}
+function openAlbum(){
+  const n=Object.keys(S.cards).length,t=Object.keys(CARDS).length;
+  openModal(`<h2>📖 Wissensbuch</h2><p>Sammle alle Wissenskarten, indem du Aufträge erfüllst. Hier kannst du jederzeit nachlesen! <b>${n} / ${t}</b> gesammelt.</p><div class="cards">${Object.keys(CARDS).map(k=>S.cards[k]?cardHTML(k):'<div class="gcard lock">❓</div>').join('')}</div>`);
+}
+let placing=null;
+function openShop(){
+  let html=`<h2>🛒 Deko-Shop</h2><p>Verschönere Immunia! Manche Dinge machen die Stadt auch gesünder. Du hast <b>🪙 ${S.coins}</b>.</p><div class="shop">`;
+  Object.entries(DECOR).forEach(([k,d])=>{html+=`<div class="shop-item"><div class="e">${d.e}</div><b>${d.n}</b><small>${d.h?'❤️ +'+d.h+' % Gesundheit':''}</small><button class="btn sm ${S.coins>=d.c?'sun':''}" ${S.coins>=d.c?'':'disabled'} onclick="buyDecor('${k}')">🪙 ${d.c}</button></div>`;});
+  openModal(html+'</div>');
+}
+function buyDecor(k){
+  const free=[...Array(30).keys()].filter(t=>!Object.values(BUILD).some(b=>b.tile===t)&&!HOUSES.some(h=>h.t===t)&&!S.decor[t]);
+  if(!free.length){toast('Keine freie Fläche mehr – Immunia ist voll ausgebaut! 🏙️');return;}
+  placing=k;closeModal();renderMap();toast(`${DECOR[k].e} Tippe auf ein leuchtendes freies Feld, um ${DECOR[k].n} zu platzieren.`,3500);
+}
+function placeDecor(t){const d=DECOR[placing];if(S.coins<d.c){placing=null;renderMap();return;}S.coins-=d.c;S.decor[t]=placing;addHealth(d.h);placing=null;save();renderAll();toast(d.e+' '+d.m,3500);}
+function showCert(){
+  const p=S.player;const d=new Date().toLocaleDateString('de-DE');
+  openModal(`<div class="cert"><div style="width:130px;margin:0 auto">${avatarSVG(p)}</div><h2>🏅 Urkunde 🏅</h2><p>Die Stadt Immunia dankt</p><div class="cn">${p.name}</div><p style="margin-top:14px;font-size:1.1rem">für die Rettung der Stadt vor der Keimbande<br>und verleiht den Titel</p><p style="font-family:Fredoka,Nunito,sans-serif;font-size:1.5rem;color:var(--violet)">${rankOf(S.xp).name}</p><p>⭐ ${S.xp} XP · 📖 ${Object.keys(S.cards).length}/${Object.keys(CARDS).length} Wissenskarten · ❤️ Stadtgesundheit ${S.health} %</p><p style="color:var(--muted)">Immunia, ${d} · gez. Bürgermeisterin Wacker 👩‍💼</p></div><div style="text-align:center;margin-top:12px"><button class="btn" onclick="window.print()">🖨️ Drucken</button><button class="btn ghost" onclick="closeModal()">Schließen</button></div>`);
+}
+function askReset(){openModal(`<div style="text-align:center"><div style="font-size:3rem">⚠️</div><h2>Neues Spiel starten?</h2><p>Dein gesamter Fortschritt wird gelöscht.</p><button class="btn coral" onclick="doReset()">Ja, alles löschen</button><button class="btn ghost" onclick="closeModal()">Abbrechen</button></div>`);}
+function doReset(){try{localStorage.removeItem('immunia_v1');}catch(e){}location.reload();}
+
+/* =====================================================
+   START
+===================================================== */
+S=load();
+if(S&&S.player){$('#game').classList.remove('hidden');renderAll();}
+else{S=null;$('#create').classList.remove('hidden');buildCreator();}
+</script>
+</body>
+</html>
